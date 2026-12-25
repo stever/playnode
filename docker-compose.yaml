@@ -39,8 +39,22 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      CLIENT_ADDRESS_HEADER: ${CLIENT_ADDRESS_HEADER:-}
+      CSP: ${CSP:-on}
+      CSP_SOURCES: ${CSP_SOURCES:-}
     ports:
       - "${PUBLISH:-127.0.0.1:8080}:80"
+    # The server runs as an ordinary user (10001, or RUN_AS, which is "uid:gid"), with no privileges to
+    # gain and nothing of the image to write to. It writes only to ./data/backups, which has to be that
+    # user's: sudo chown -R 10001:10001 data/backups
+    user: "${RUN_AS:-10001:10001}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ./data/backups:/app/backups
 

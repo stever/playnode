@@ -26,8 +26,9 @@ import (
 //	{"kind": "letter", "seed": n}                                for a user: their first letter on colours
 //
 // or nothing, for which the page draws one from the name. Stills and images are kept in the database (the
-// table "covers") and served at /covers/<name>. An image of a user's own is seen by nobody else until a moderator has accepted it (see
-// moderation.go). Whatever is sent as a JPEG is kept only if it is small, in bytes and in pixels: the
+// table "covers") and served at /covers/<name>. An image or a still that a user sends is seen by nobody else until a moderator has
+// accepted it (see moderation.go): only the picture of one of the site's own tracks, which a publisher
+// chooses, is shown at once. Whatever is sent as a JPEG is kept only if it is small, in bytes and in pixels: the
 // server does not take anyone's word for that.
 
 const (
@@ -226,6 +227,14 @@ func (a *app) removeCoverFile(was, is *string) {
 func (a *app) handleCover(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	a.serveStored(w, r, a.stored(r.Context(), "covers", name, 0), name, "public, max-age=31536000, immutable")
+}
+
+// waits says whether a picture, as it is kept, is one that nobody else sees until a moderator has accepted
+// it: an image of the user's own, and a still too. A still is meant to be a moment of one of the site's
+// visuals, but it arrives as a JPEG like any other, and the server cannot tell that it is what it says.
+func waits(text *string) bool {
+	kind, _ := coverOf(text)
+	return kind == "image" || kind == "still"
 }
 
 // samePicture says whether two pictures, as they are kept, are the same picture.

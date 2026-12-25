@@ -6,7 +6,7 @@
     {{- if .Site.ThemeCSS}}
     <link rel="stylesheet" href="{{.Site.ThemeCSS}}" data-site-theme>
     {{- end}}
-    <script>
+    <script nonce="{{.Nonce}}">
     // A logged-in user who chose a theme for themselves wears it from the first paint (see src/siteTheme.js).
     try {
         var own = localStorage.getItem("playnode-own-theme");

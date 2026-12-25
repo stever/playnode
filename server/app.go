@@ -172,7 +172,7 @@ func (a *app) recovering(next http.Handler) http.Handler {
 		header.Set("X-Content-Type-Options", "nosniff")
 		// The site is not shown inside another site's page, does not say where its visitors came from, and
 		// takes no <base> or form target from elsewhere. (A theme's files set a stricter policy of their own.)
-		header.Set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'")
+		header.Set("Content-Security-Policy", policyOfEverything) // A page has more: see policy.go.
 		header.Set("X-Frame-Options", "SAMEORIGIN")
 		header.Set("Referrer-Policy", "same-origin")
 		header.Set("Cross-Origin-Opener-Policy", "same-origin")

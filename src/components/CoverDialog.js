@@ -35,8 +35,8 @@ const STYLES = [{style: "flow", label: "Flow"}, {style: "rings", label: "Rings"}
 
 // Where whoever may change a track chooses its picture: a still from one of the site's visuals, a drawing
 // made from the track, or a pattern, each of which can be tried again until one is liked; or an image of
-// their own, of which they choose a part and which is sent small. An image waits for a moderator before
-// anyone else sees it, unless it is for one of the site's own tracks. A person chooses their own picture
+// their own, of which they choose a part and which is sent small. A still or an image waits for a moderator
+// before anyone else sees it, unless it is for one of the site's own tracks. A person chooses their own picture
 // here too, from much the same, and so does the owner of a recorded mix or a room.
 export default class CoverDialog extends React.Component {
 
@@ -97,7 +97,7 @@ export default class CoverDialog extends React.Component {
                         <div className="cover-tools">
                             <p className="dim">
                                 {help ? help.help : "No picture has been chosen, so one is made from the title."}
-                                {kind === "image" && waits && " Others see it once a moderator has looked at it."}
+                                {(kind === "image" || kind === "still") && waits && " Others see it once a moderator has looked at it."}
                             </p>
                             {kind === "still" &&
                             <React.Fragment>

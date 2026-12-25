@@ -129,6 +129,9 @@ function loadSuperSonic() {
             window.addEventListener("supersonic-loaded", () => resolve(window.__SuperSonic), {once: true});
             const script = document.createElement("script");
             script.type = "module";
+            // The page's policy runs only scripts that carry the number its own were sent with.
+            const own = document.querySelector("script[nonce]");
+            if (own && own.nonce) script.nonce = own.nonce;
             script.textContent = `import {SuperSonic} from "${SUPERSONIC_URL}supersonic.js";` +
                 `window.__SuperSonic = SuperSonic; window.dispatchEvent(new Event("supersonic-loaded"));`;
             script.onerror = reject;

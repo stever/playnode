@@ -662,7 +662,7 @@ func (a *app) handleMyRemixCover(w http.ResponseWriter, r *http.Request) {
 
 	// An image of the user's own waits for a moderator; anything else is the site's own drawing.
 	var pending int64
-	if kind, _ := coverOf(text); kind == "image" {
+	if waits(text) {
 		pending = now()
 	}
 	must1(a.db.Exec(ctx, `update remixes set cover = $2, cover_pending = $3, cover_refused = false where id = $1`, x.ID, text, pending))

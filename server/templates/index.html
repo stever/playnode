@@ -5,8 +5,8 @@
 {{template "head" .}}</head>
 <body>
 <div id="root"></div>
-<script>window.SITE = {{.PageData}};</script>
-<script src="/static/dist/bundle.js"></script>
+<script nonce="{{.Nonce}}">window.SITE = {{.PageData}};</script>
+<script nonce="{{.Nonce}}" src="/static/dist/bundle.js"></script>
 {{.Site.BodyHTML}}
 </body>
 </html>

@@ -481,9 +481,9 @@ func (a *app) handleMyAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// An image of the user's own waits for a moderator; anything else is the site's own drawing.
+	// A picture that is sent as one waits for a moderator; anything else is the site's own drawing.
 	var pending int64
-	if kind, _ := coverOf(text); kind == "image" {
+	if waits(text) {
 		pending = now()
 	}
 	must1(a.db.Exec(ctx, `update users set avatar = $2, avatar_pending = $3, avatar_refused = false where id = $1`, who.ID, text, pending))

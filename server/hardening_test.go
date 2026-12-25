@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -383,5 +385,92 @@ func TestHardening(t *testing.T) {
 	}
 	if status, _ := call(t, server, "POST", "/api/me/mixes", "one", `{"title": "Here", "mix": `+aMix+`}`); status != 201 {
 		t.Errorf("a mix of this site's tracks: %d", status)
+	}
+
+	// A still is a picture that a user sends, as an image is, and waits for a moderator as an image does:
+	// the server cannot tell that it is a moment of the site's visuals and not anything else.
+	still := `{"cover": {"kind": "still", "preset": "x", "image": "data:image/jpeg;base64,` +
+		base64.StdEncoding.EncodeToString([]byte{0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 0x08, 0, 3, 0, 2, 0x01, 0x01, 0x11, 0x00, 0xFF, 0xD9}) + `"}}`
+	status, body = call(t, server, "PUT", "/api/me/avatar", "one", still)
+	if status != 200 || object(t, body)["avatarPending"] != true {
+		t.Errorf("a still as my picture: %d %s", status, body)
+	}
+	if _, body := call(t, server, "GET", "/api/users/one", "two", ""); object(t, body)["avatar"] != nil {
+		t.Errorf("a still that waits, as another sees it: %.200s", body)
+	}
+	status, body = call(t, server, "PUT", "/api/me/remixes/"+key+"/cover", "one", still)
+	if status != 200 || object(t, body)["coverPending"] != true {
+		t.Errorf("a still as a remix's picture: %d %s", status, body)
+	}
+}
+
+func TestPagePolicy(t *testing.T) {
+	server, _, db := linkServer(t, false)
+	ctx := context.Background()
+	page := func(path string) (http.Header, string) {
+		response, err := http.Get(server.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		text, _ := io.ReadAll(response.Body)
+		return response.Header, string(text)
+	}
+	nonceOf := regexp.MustCompile(`'nonce-([A-Za-z0-9_-]{20,})'`)
+
+	// A page says what it may load, and its own scripts carry the number that lets them run: a new one
+	// each time, and no script without it.
+	header, text := page("/")
+	policy := header.Get("Content-Security-Policy")
+	found := nonceOf.FindStringSubmatch(policy)
+	if found == nil || !strings.Contains(policy, "default-src 'self';") || !strings.Contains(policy, "frame-ancestors 'self'") ||
+		!strings.Contains(policy, "object-src 'none'") || strings.Contains(policy, "'unsafe-inline' blob") ||
+		strings.Contains(strings.SplitN(policy, "style-src", 2)[0], "'unsafe-inline'") {
+		t.Fatalf("a page's policy: %s", policy)
+	}
+	if scripts, carrying := strings.Count(text, "<script"), strings.Count(text, `<script nonce="`+found[1]+`"`); scripts == 0 || scripts != carrying {
+		t.Errorf("%d scripts, of which %d carry the nonce", scripts, carrying)
+	}
+	again, _ := page("/")
+	if next := nonceOf.FindStringSubmatch(again.Get("Content-Security-Policy")); next == nil || next[1] == found[1] {
+		t.Error("the same nonce twice")
+	}
+	// The page that says there is no such page has it too.
+	if missing, _ := page("/no/such/page/here"); nonceOf.FindStringSubmatch(missing.Get("Content-Security-Policy")) == nil {
+		t.Errorf("the policy of a page that is not found: %s", missing.Get("Content-Security-Policy"))
+	}
+	// What is not a page has the few lines everything has.
+	if api, _ := page("/api/tracks"); api.Get("Content-Security-Policy") != policyOfEverything {
+		t.Errorf("the policy of what is not a page: %s", api.Get("Content-Security-Policy"))
+	}
+
+	// The site's own HTML is the site's: its scripts carry the nonce too.
+	db.Exec(ctx, `update site_settings set head_html = '<SCRIPT src="https://stats.example/s.js"></script><script>var a = 1</script>', body_html = '<script async>var b = 2</script>'`)
+	linkApp.forgetSite()
+	header, text = page("/")
+	found = nonceOf.FindStringSubmatch(header.Get("Content-Security-Policy"))
+	if scripts, carrying := strings.Count(strings.ToLower(text), "<script"), strings.Count(text, ` nonce="`+found[1]+`"`); scripts != 6 || carrying != 6 {
+		t.Errorf("with the site's own: %d scripts, of which %d carry the nonce", scripts, carrying)
+	}
+	db.Exec(ctx, `update site_settings set head_html = '', body_html = ''`)
+	linkApp.forgetSite()
+
+	// Other sites are allowed by name, in the settings, and the whole policy can be turned off there.
+	with := config{siteURL: "https://site.example", policySources: " https://stats.example"}.pagePolicy("n")
+	for _, part := range []string{"script-src 'self' 'nonce-n' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://stats.example;", "connect-src 'self' data: blob: ws://site.example wss://site.example https://stats.example;", "worker-src 'self' blob:;"} {
+		if !strings.Contains(with, part) {
+			t.Errorf("no %q in %s", part, with)
+		}
+	}
+	if off := (config{policyOff: true}).pagePolicy("n"); off != policyOfEverything {
+		t.Errorf("turned off: %s", off)
+	}
+	for source, want := range map[string]bool{
+		"https://stats.example": true, "https://*.example.org": true, "wss://live.example:8443": true, "http://127.0.0.1:9000": true,
+		"*": false, "https:": false, "'unsafe-inline'": false, "https://a.example;script-src": false, "https://a.example/path": false, "data:": false, "https://": false,
+	} {
+		if policySource.MatchString(source) != want {
+			t.Errorf("the source %q: %v", source, !want)
+		}
 	}
 }

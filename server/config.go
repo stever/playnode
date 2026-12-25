@@ -38,6 +38,9 @@ type config struct {
 	source  string       // Where the page's "source code" link goes: the player's repository, or /source here.
 	signup  bool         // Whether an address with no user gets one by logging in.
 	mail    mailSettings // How login links are sent (see links.go).
+
+	policyOff     bool   // CSP=off: pages are sent with no content security policy of their own.
+	policySources string // CSP_SOURCES: other sites that pages may load from and connect to.
 }
 
 func readEnvFile(name string) {
@@ -116,6 +119,18 @@ func readConfig() (config, error) {
 	if cfg.siteURL == "" {
 		// As it is reached on this machine.
 		cfg.siteURL = "http://" + strings.Replace(cfg.listen, "0.0.0.0", "127.0.0.1", 1)
+	}
+	switch policy := strings.ToLower(env("CSP", "on")); policy {
+	case "on", "off":
+		cfg.policyOff = policy == "off"
+	default:
+		return cfg, errors.New("CSP is neither on nor off")
+	}
+	for _, source := range strings.Fields(os.Getenv("CSP_SOURCES")) {
+		if !policySource.MatchString(source) {
+			return cfg, errors.New("CSP_SOURCES: " + source + " is not a site's address, such as https://stats.example or https://*.example")
+		}
+		cfg.policySources += " " + source
 	}
 	switch signup := strings.ToLower(env("SIGNUP", "open")); signup {
 	case "open", "closed":

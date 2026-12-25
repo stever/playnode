@@ -161,7 +161,7 @@ class TrackInfo extends React.Component {
                     </div>
 
                     {mine && remix.coverPending &&
-                    <p className="note">Only you see the image you chose as its picture until a moderator has looked at it. Others see a pattern.</p>
+                    <p className="note">Only you see the picture you chose until a moderator has looked at it. Others see a pattern.</p>
                     }
                     {mine && remix.coverRefused &&
                     <p className="note">The image you chose as its picture was not accepted. Press the picture to choose another.</p>

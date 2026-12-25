@@ -191,7 +191,7 @@ class Profile extends React.Component {
                     }
                     {/* What the page is and how to change it, for its own user: under everything else. */}
                     {profile.mine && profile.avatarPending &&
-                    <p className="note page-help">Only you see the image you chose as your picture until a moderator has looked at it. Others see your initial.</p>
+                    <p className="note page-help">Only you see the picture you chose until a moderator has looked at it. Others see your initial.</p>
                     }
                     {profile.mine && profile.avatarRefused &&
                     <p className="note page-help">The image you chose as your picture was not accepted. Press your picture to choose another.</p>

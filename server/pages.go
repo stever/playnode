@@ -31,6 +31,9 @@ func loadPages() *template.Template {
 // page writes a page of the site, with the site's name and theme, and the player's name for the source link.
 func (a *app) page(w http.ResponseWriter, r *http.Request, name string, status int) {
 	site := a.site(r.Context())
+	// What the page may load and run (see policy.go). Its own scripts, and the site's, carry the nonce.
+	nonce := newNonce()
+	site.HeadHTML, site.BodyHTML = withNonce(site.HeadHTML, nonce), withNonce(site.BodyHTML, nonce)
 	data := must1(json.Marshal(map[string]any{
 		"name":     site.Name,
 		"intro":    site.Intro,
@@ -40,7 +43,8 @@ func (a *app) page(w http.ResponseWriter, r *http.Request, name string, status i
 		"player":   map[string]string{"name": playerName, "mark": playerMark, "version": a.cfg.version, "source": a.cfg.source, "site": playerSite},
 	}))
 	var out bytes.Buffer
-	must(a.pages.ExecuteTemplate(&out, name, map[string]any{"Site": site, "PageData": template.JS(data)}))
+	must(a.pages.ExecuteTemplate(&out, name, map[string]any{"Site": site, "PageData": template.JS(data), "Nonce": nonce}))
+	w.Header().Set("Content-Security-Policy", a.cfg.pagePolicy(nonce))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	w.Write(out.Bytes())

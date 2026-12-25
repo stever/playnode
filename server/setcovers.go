@@ -56,7 +56,7 @@ func (a *app) handleOwnCover(table, called string) http.HandlerFunc {
 		}
 
 		pending = 0
-		if kind, _ := coverOf(text); kind == "image" {
+		if waits(text) {
 			pending = now()
 		}
 		must1(a.db.Exec(ctx, `update `+table+` set cover = $3, cover_pending = $4, cover_refused = false where key = $1 and owner = $2`,

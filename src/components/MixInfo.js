@@ -118,7 +118,7 @@ class MixInfo extends React.Component {
                     </div>
 
                     {mix.mine && mix.coverPending &&
-                    <p className="note">Only you see the image you chose as its picture until a moderator has looked at it. Others see a pattern.</p>
+                    <p className="note">Only you see the picture you chose until a moderator has looked at it. Others see a pattern.</p>
                     }
                     {mix.mine && mix.coverRefused &&
                     <p className="note">The image you chose as its picture was not accepted. Press the picture to choose another.</p>

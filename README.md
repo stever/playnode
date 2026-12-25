@@ -56,8 +56,13 @@ The `Dockerfile` builds an image of Playnode alone, and `docker-compose.yaml` ru
 database beside it. Everything that is kept is in folders beside the compose file, on the machine itself:
 `data/postgres/` (the database's own files) and `data/backups/` (what `backup` writes and `restore` reads).
 
+The server does not run as root. In the image it is the user 10001, and the compose file runs it as that user
+(or as `RUN_AS`, a `uid:gid` of your choosing) with no privileges and nothing of the image to write to. The one
+place it writes is `data/backups/`, which has to belong to that user before a `backup` can be taken.
+
 ```bash
 cp .env.example .env          # set POSTGRES_PASSWORD and SITE_URL at least
+mkdir -p data/backups && sudo chown -R 10001:10001 data/backups
 docker compose up -d          # add --build to build the image here instead of pulling it
 docker compose exec playnode playnode-server user-add user@example.com "Full Name"
 docker compose exec playnode playnode-server user-role user@example.com admin
@@ -252,3 +257,29 @@ server/playnode-server user-otp-off user@example.com
 
 Settings are read from the environment or from `.env` (see `.env.example`). The server writes its log to
 standard error.
+
+### What a page may load
+
+Every page is sent with a content security policy: it loads its code, styles, pictures and sounds from the
+site itself and connects only to the site, and only the scripts the server put in it run. This is a second
+line of defence. Nothing a user writes is put into a page as HTML, and if that ever went wrong, the policy is
+what would stop a script from running or from sending anything away. Two things stay open because the player
+needs them: its visuals compile their presets as they are shown, and its synth engine is WebAssembly.
+
+Exceptions are the site's to make:
+
+- What the site's admin adds to every page (the head and body HTML in the site's settings) is the site's own:
+  its `<script>` tags run.
+- `CSP_SOURCES` names other sites that pages may also load from and connect to, with spaces between them,
+  such as `https://stats.example https://*.cdn.example`. A script added to the pages that sends what it counts
+  to its own server needs that server named here.
+- `CSP=off` sends pages with no such policy.
+
+Whatever the settings, no page of the site is shown inside another site's page.
+
+### Pictures
+
+A picture that a user sends (an image of their own, or a still from the visuals) for themselves, a remix, a
+recorded mix or a room is seen by nobody else until a user with the `moderator` role has accepted it at
+`/moderation`. The patterns and drawings that the page makes from a number are shown at once, and so is the
+picture a publisher chooses for one of the site's own tracks.
