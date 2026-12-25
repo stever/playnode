@@ -210,6 +210,12 @@ func (m mailSettings) send(to, subject, text string) error {
 	}
 	defer client.Close()
 
+	// Say who is sending: the domain the mail is from. Left to itself the client says "localhost", which a
+	// receiving server's spam filter reads in the message's Received line and counts against it.
+	if err := client.Hello(from.Address[strings.LastIndex(from.Address, "@")+1:]); err != nil {
+		return err
+	}
+
 	if !m.privateFromStart() {
 		if ok, _ := client.Extension("STARTTLS"); !ok {
 			return errors.New("the mail server does not offer STARTTLS")
