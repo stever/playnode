@@ -163,8 +163,10 @@ img {
 // it: a mask makes its element a layer of its own, and what a page puts on the site's header (below) would
 // then lie under the header instead of on it.
 .main-view:not(:has(.view-track)) .page {
-  // As tall as the window at least, since nothing of it shows outside its own box once it has a mask.
-  min-height: calc(100vh - var(--page-top, 0px));
+  // As tall as the window at least, since nothing of it shows outside its own box once it has a mask: less
+  // the room that is left under it for the player's bar (ContentContainer.js), or a page with little on it
+  // would be taller than the window by that much, and scroll.
+  min-height: calc(100vh - var(--page-top, 0px) - 84px);
   @fade-end: calc(var(--scroll-y, 0px) - var(--page-top, 0px) + 100vh - var(--player-height, 40px));
   @fade-start: calc(var(--scroll-y, 0px) - var(--page-top, 0px) + 100vh - var(--player-height, 40px) - var(--page-fade, 0px));
   -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 @fade-start, transparent @fade-end);
