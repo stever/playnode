@@ -35,6 +35,7 @@ const (
 
 const (
 	trackSettingsMax = 100000
+	remixesEach      = 1000 // How many remixes one user may keep.
 	remixTitleMax    = 80
 	remixKeyLength   = 10
 )
@@ -398,6 +399,10 @@ func (a *app) handleNewRemix(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusRequestEntityTooLarge)
 			return
 		}
+		if !settingsAreOwn(sent.Settings) {
+			problem(w, "sounds")
+			return
+		}
 		settings = string(sent.Settings)
 	}
 
@@ -408,6 +413,10 @@ func (a *app) handleNewRemix(w http.ResponseWriter, r *http.Request) {
 	}
 
 	taken := a.remixSlugs(ctx, who.ID, "")
+	if len(taken) >= remixesEach {
+		w.WriteHeader(http.StatusConflict)
+		return
+	}
 	var slug string
 	if sent.Slug == nil {
 		slug = remixSlug(title, taken)
@@ -585,7 +594,7 @@ func (a *app) handleMyRemix(w http.ResponseWriter, r *http.Request) {
 	}
 	if raw, has := sent["settings"]; has {
 		var object map[string]json.RawMessage
-		if json.Unmarshal(raw, &object) != nil || object == nil {
+		if json.Unmarshal(raw, &object) != nil || object == nil || !settingsAreOwn(raw) {
 			bad()
 			return
 		}

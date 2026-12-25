@@ -4,5 +4,12 @@ node_modules
 static/dist
 server/playnode-server
 **/.env
+**/.env.*
+!.env.example
+**/*.log
+**/*.swp
+**/*.dump
+.idea
+es5
 backups
 data

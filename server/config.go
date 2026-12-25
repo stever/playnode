@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"log"
 	"net/mail"
 	"os"
 	"path/filepath"
@@ -103,6 +104,7 @@ func readConfig() (config, error) {
 	}
 
 	cfg.siteURL = strings.TrimRight(os.Getenv("SITE_URL"), "/")
+	clientAddressHeader = strings.TrimSpace(os.Getenv("CLIENT_ADDRESS_HEADER"))
 
 	// The licence asks that the source code of what runs here is offered to the site's visitors. A site that
 	// runs the player as it is published points at its repository. One that runs code of its own points at
@@ -153,22 +155,7 @@ type site struct {
 // site is the site's settings. They are on every page, so they are believed for a few seconds without
 // asking the database, and forgotten by the server that changes them.
 func (a *app) site(ctx context.Context) site {
-	a.siteMu.Lock()
-	kept := a.siteKept
-	if kept == nil || time.Since(a.siteRead) > siteGoodFor {
-		kept = &site{}
-		var head, body string
-		var theme *string
-		must(a.db.QueryRow(ctx, `select name, intro, head_html, body_html, theme, offer_default from site_settings`).Scan(&kept.ownName, &kept.Intro, &head, &body, &theme, &kept.OfferDefault))
-		kept.HeadHTML, kept.BodyHTML = template.HTML(head), template.HTML(body)
-		if theme != nil {
-			kept.Theme = *theme
-		}
-		a.siteKept, a.siteRead = kept, time.Now()
-	}
-	out := *kept
-	a.siteMu.Unlock()
-
+	out := a.siteSettings(ctx)
 	if out.Name = out.ownName; out.Name == "" {
 		out.Name = playerName
 	}
@@ -176,6 +163,36 @@ func (a *app) site(ctx context.Context) site {
 		out.Theme = "default"
 	}
 	return out
+}
+
+// siteSettings is the site's row, read at most every few seconds. The lock is let go however it ends. The
+// read is not on the request's own clock, so a visitor who leaves at once does not cost the next one their
+// page; and where it fails, what was last read is kept.
+func (a *app) siteSettings(ctx context.Context) site {
+	a.siteMu.Lock()
+	defer a.siteMu.Unlock()
+	if a.siteKept == nil || time.Since(a.siteRead) > siteGoodFor {
+		read := &site{}
+		var head, body string
+		var theme *string
+		asked, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		err := a.db.QueryRow(asked, `select name, intro, head_html, body_html, theme, offer_default from site_settings`).Scan(&read.ownName, &read.Intro, &head, &body, &theme, &read.OfferDefault)
+		cancel()
+		switch {
+		case err == nil:
+			read.HeadHTML, read.BodyHTML = template.HTML(head), template.HTML(body)
+			if theme != nil {
+				read.Theme = *theme
+			}
+			a.siteKept, a.siteRead = read, time.Now()
+		case a.siteKept == nil:
+			panic(err)
+		default:
+			log.Printf("error: the site's settings could not be read, and the last read is kept: %v", err)
+			a.siteRead = time.Now().Add(time.Second - siteGoodFor) // Asked again in a second.
+		}
+	}
+	return *a.siteKept
 }
 
 func (a *app) forgetSite() {

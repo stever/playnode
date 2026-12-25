@@ -5,6 +5,9 @@ import axios from "axios";
 const presetCache = {};
 
 export function fetchPreset(id) {
+    // An id is a whole number. It comes from a remix's settings, a mix or a room, and goes into an address:
+    // anything else could ask for some other address of the site and have its answer treated as a preset.
+    if (!/^[0-9]{1,15}$/.test(String(id))) return Promise.reject(new Error("Not a preset"));
     if (!presetCache[id]) {
         presetCache[id] = axios.get(`/api/presets/${id}`).then((response) => response.data).catch((error) => {
             delete presetCache[id];

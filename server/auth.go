@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/http"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -58,10 +59,12 @@ type auth struct {
 
 	mu     sync.Mutex
 	failed map[string][]time.Time // Address to when wrong passwords were given for it.
+
+	hashing chan struct{} // A place in it is held while a password is checked: only so many at once.
 }
 
 func newAuth(db *pgxpool.Pool) *auth {
-	return &auth{db: db, failed: map[string][]time.Time{}}
+	return &auth{db: db, failed: map[string][]time.Time{}, hashing: make(chan struct{}, max(2, runtime.NumCPU()/2))}
 }
 
 func tokenHash(token string) []byte {
@@ -136,21 +139,41 @@ func (a *auth) login(ctx context.Context, username, password string) (loginAnswe
 	key := strings.ToLower(strings.TrimSpace(username))
 	now := time.Now()
 
+	// A try is counted before the password is looked at, so that many sent at once are each counted. One
+	// that turns out right is taken off again.
 	a.mu.Lock()
+	if len(a.failed) > 100000 { // Not without end: names with nothing recent go, and the rest stay.
+		for name, tries := range a.failed {
+			if len(tries) == 0 || now.Sub(tries[len(tries)-1]) >= loginTriesWithin {
+				delete(a.failed, name)
+			}
+		}
+	}
 	recent := a.failed[key][:0]
 	for _, at := range a.failed[key] {
 		if now.Sub(at) < loginTriesWithin {
 			recent = append(recent, at)
 		}
 	}
-	a.failed[key] = recent
 	blocked := len(recent) >= loginTries
-	if len(a.failed) > 100000 { // Not without end.
-		a.failed = map[string][]time.Time{key: recent}
+	if !blocked {
+		recent = append(recent, now)
 	}
+	a.failed[key] = recent
 	a.mu.Unlock()
 	if blocked {
 		return loginAnswer{}, errTooManyTries
+	}
+
+	// Checking a password is slow on purpose. Only so many are checked at once, and a try that cannot be
+	// started soon is turned away, so that a flood of them does not take the whole machine.
+	select {
+	case a.hashing <- struct{}{}:
+		defer func() { <-a.hashing }()
+	case <-time.After(3 * time.Second):
+		return loginAnswer{}, errTooManyTries
+	case <-ctx.Done():
+		return loginAnswer{}, ctx.Err()
 	}
 
 	var id int64
@@ -160,17 +183,21 @@ func (a *auth) login(ctx context.Context, username, password string) (loginAnswe
 		return loginAnswer{}, err
 	}
 	// Checked even when there is no such user, so that the answer takes as long either way.
-	found := err == nil
+	// And when the user has no password, as most have not: they log in by a link.
+	found := err == nil && stored != ""
 	if !found {
 		stored = noPassword
 	}
 	if !checkPassword(password, stored) || !found {
-		a.mu.Lock()
-		a.failed[key] = append(a.failed[key], now)
-		a.mu.Unlock()
 		return loginAnswer{}, nil
 	}
 
+	// Right: this one was not a failed try.
+	a.mu.Lock()
+	if tries := a.failed[key]; len(tries) > 0 {
+		a.failed[key] = tries[:len(tries)-1]
+	}
+	a.mu.Unlock()
 	return a.begin(ctx, id)
 }
 

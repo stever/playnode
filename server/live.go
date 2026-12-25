@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -22,16 +23,23 @@ import (
 // what is passed on would also go through the database's notifications.
 
 const (
-	maxLiveMessage = 1 << 20 // A change of track carries how the track is set.
-	maxLiveEvents  = 500000
-	maxLiveTracks  = 2000
-	sendBuffer     = 512
-	pingEvery      = 30 * time.Second
-	loginWithin    = 10 * time.Second
-	maxFloor       = 80                      // How many are shown on the floor.
-	reactEvery     = 1500 * time.Millisecond // How often one person may react.
-	reactBatch     = 250 * time.Millisecond  // Reactions are passed on together, this often.
-	maxNamedReacts = 40                      // Of a batch, how many say whose they are; the rest are counted.
+	maxLiveEvent    = 4 << 10   // One thing a deck did.
+	maxLiveTrack    = 200 << 10 // A track and how it is set.
+	maxLiveMessage  = maxLiveTrack + maxLiveEvent + 1024
+	maxLiveBytes    = 4 << 20   // A session's log: what a recorded mix may be, as sent.
+	maxLiveBytesAll = 256 << 20 // The logs of every room together.
+	maxLiveEvents   = 200000
+	maxLiveTracks   = 2000
+	maxRoomClients  = 2000 // In one room.
+	maxLiveClients  = 5000 // In every room together.
+	maxLivePerAddr  = 200  // From one network address, which may be a whole office or a proxy.
+	sendBuffer      = 512
+	pingEvery       = 30 * time.Second
+	loginWithin     = 10 * time.Second
+	maxFloor        = 80                      // How many are shown on the floor.
+	reactEvery      = 1500 * time.Millisecond // How often one person may react.
+	reactBatch      = 250 * time.Millisecond  // Reactions are passed on together, this often.
+	maxNamedReacts  = 40                      // Of a batch, how many say whose they are; the rest are counted.
 )
 
 // What a listener may say: one of these, and nothing else. The player has the words for them.
@@ -47,11 +55,42 @@ type floorPerson struct {
 }
 
 type hub struct {
-	mu    sync.Mutex
-	rooms map[string]*liveRoom
+	mu      sync.Mutex
+	rooms   map[string]*liveRoom
+	clients int            // Connections, in every room together.
+	from    map[string]int // And from each network address.
+
+	bytes atomic.Int64 // What the logs of every room come to.
+}
+
+// enter counts a connection in, or says there is no room for it; leave counts it out.
+func (h *hub) enter(address string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.clients >= maxLiveClients || h.from[address] >= maxLivePerAddr {
+		return false
+	}
+	if h.from == nil {
+		h.from = map[string]int{}
+	}
+	h.clients++
+	h.from[address]++
+	return true
+}
+
+func (h *hub) leave(address string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.clients--
+	if h.from[address]--; h.from[address] <= 0 {
+		delete(h.from, address)
+	}
 }
 
 type liveRoom struct {
+	hub        *hub
+	logged     int64 // Bytes of tracks and events kept.
+	gone       bool  // The hub no longer has it: whoever was about to come in asks the hub again.
 	mu         sync.Mutex
 	clients    map[*liveClient]bool
 	dj         *liveClient
@@ -88,7 +127,7 @@ func (h *hub) room(key string, make bool) *liveRoom {
 	defer h.mu.Unlock()
 	found := h.rooms[key]
 	if found == nil && make {
-		found = &liveRoom{clients: map[*liveClient]bool{}}
+		found = &liveRoom{clients: map[*liveClient]bool{}, hub: h}
 		h.rooms[key] = found
 	}
 	return found
@@ -120,6 +159,8 @@ func (h *hub) close(key string) {
 		client.close()
 	}
 	found.live = false
+	found.gone = true
+	found.dropLog()
 }
 
 func (h *hub) forget(key string, found *liveRoom) {
@@ -130,7 +171,15 @@ func (h *hub) forget(key string, found *liveRoom) {
 	defer found.mu.Unlock()
 	if len(found.clients) == 0 && !found.live && h.rooms[key] == found {
 		delete(h.rooms, key)
+		found.gone = true
+		found.dropLog()
 	}
+}
+
+// dropLog forgets a session's tracks and events, and counts them out of what all rooms keep.
+func (r *liveRoom) dropLog() {
+	r.hub.bytes.Add(-r.logged)
+	r.logged, r.tracks, r.events = 0, nil, nil
 }
 
 func (c *liveClient) close() {
@@ -239,9 +288,9 @@ func (r *liveRoom) endSession() {
 		end["t"] = *now
 	}
 	data, _ := json.Marshal(end)
-	r.events = append(r.events, data)
 	r.live = false
 	r.tell(map[string]any{"e": json.RawMessage(data), "live": false, "listeners": r.listeners()}, nil)
+	r.dropLog() // Nobody who comes in now is sent it.
 }
 
 type liveHello struct {
@@ -300,12 +349,20 @@ func (h *roomHandlers) live(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Only so many connections are held, in all and from one place.
+	address := clientAddress(r)
+	if !h.hub.enter(address) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return
+	}
+	defer h.hub.leave(address)
+
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
 	}
 	defer conn.Close()
-	conn.SetReadLimit(maxLiveMessage)
+	conn.SetReadLimit(4096) // Until it is known to be the DJ: saying who it is takes no more.
 
 	// The first message says who it is. The login is not put in the address, where it would be kept in logs.
 	var first struct {
@@ -329,8 +386,7 @@ func (h *roomHandlers) live(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		isDJ = true
-	} else {
-		conn.SetReadLimit(4096) // A listener has only reactions to send.
+		conn.SetReadLimit(maxLiveMessage) // A listener has only reactions to send; the DJ sends tracks.
 	}
 
 	client := &liveClient{conn: conn, send: make(chan []byte, sendBuffer), dj: isDJ}
@@ -344,9 +400,19 @@ func (h *roomHandlers) live(w http.ResponseWriter, r *http.Request) {
 			client.person.Seed = hash.Sum32()
 		}
 	}
+	// The room as the hub has it now: one that was let go between asking and coming in is asked for again.
 	live := h.hub.room(key, true)
-
 	live.mu.Lock()
+	for live.gone {
+		live.mu.Unlock()
+		live = h.hub.room(key, true)
+		live.mu.Lock()
+	}
+	if !isDJ && len(live.clients) >= maxRoomClients {
+		live.mu.Unlock()
+		conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseTryAgainLater, "the room is full"), time.Now().Add(time.Second))
+		return
+	}
 	if isDJ {
 		// One DJ at a time: someone who takes the desk again from another window takes it over.
 		if old := live.dj; old != nil && live.clients[old] {
@@ -451,8 +517,7 @@ func (r *liveRoom) take(from *liveClient, message djMessage) bool {
 		r.endSession()
 		r.live = true
 		r.session = time.Now().UnixMilli()
-		r.tracks = nil
-		r.events = nil
+		r.dropLog()
 		r.hasNow = false
 		r.tell(map[string]any{"live": true, "session": r.session, "listeners": r.listeners()}, nil)
 	}
@@ -475,8 +540,17 @@ func (r *liveRoom) take(from *liveClient, message djMessage) bool {
 			T *float64 `json:"t"`
 			N *int     `json:"n"`
 		}
+		// And its size: one message, the session's whole log, and the logs of every room together. All of
+		// it is kept in memory and sent to whoever comes in.
+		size := int64(len(message.E))
+		if event.K == "track" {
+			size += int64(len(message.Track))
+		}
+		if len(message.E) > maxLiveEvent || len(message.Track) > maxLiveTrack {
+			return false
+		}
 		if err := json.Unmarshal(message.E, &event); err != nil || event.K == "" || len(event.K) > 16 || event.T == nil ||
-			len(r.events) >= maxLiveEvents {
+			len(r.events) >= maxLiveEvents || r.logged+size > maxLiveBytes || r.hub.bytes.Load()+size > maxLiveBytesAll {
 			return false
 		}
 		// Everything is on one deck or the other, but a change of visual, which belongs to neither.
@@ -486,13 +560,16 @@ func (r *liveRoom) take(from *liveClient, message djMessage) bool {
 
 		out := map[string]any{"e": message.E}
 		if event.K == "track" {
-			if event.N == nil || *event.N != len(r.tracks) || message.Track == nil || len(r.tracks) >= maxLiveTracks {
+			if event.N == nil || *event.N != len(r.tracks) || message.Track == nil || len(r.tracks) >= maxLiveTracks ||
+				!trackIsOwn(message.Track) { // Listeners' players load it: only this site's (see own.go).
 				return false
 			}
 			r.tracks = append(r.tracks, message.Track)
 			out["track"] = message.Track
 		}
 		r.events = append(r.events, message.E)
+		r.logged += size
+		r.hub.bytes.Add(size)
 		if now := r.djNow(); now != nil {
 			out["now"] = *now
 		}

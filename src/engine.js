@@ -109,6 +109,13 @@ function masterFor(audioContext) {
     return master;
 }
 
+// Whether an address is where this site keeps the files of a piece, of a remix's piece or of an uploaded
+// sound: the only places a track or a synth is loaded from. The server checks the same when a remix, a mix
+// or a room's track is saved or passed on (server/own.go).
+export function ownFiles(url) {
+    return typeof url === "string" && /^\/(pieces|remixes|sounds)\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*\/$/.test(url);
+}
+
 export function limiterReduction() {
     // How much the limiter is taking off at this moment, in decibels (0 or more).
     return limiter ? Math.max(0, -limiter.reduction) : 0;
@@ -585,6 +592,7 @@ class Engine {
     async fetchPieceAs(name, url) {
         // Get a track under a name of its own, so that what is set for it there is apart from what the
         // listener has set for the track itself. A recorded mix plays its tracks this way.
+        if (!ownFiles(url)) throw new Error("A track that is not one of this site's");
         if (!this.pieces[name] && !shared.fetching[name]) {
             shared.fetching[name] = (async () => {
                 const response = await fetch(url + "bundle.json", {cache: "no-cache"});
@@ -1577,6 +1585,9 @@ class Engine {
         const sounds = (Array.isArray(settings.sounds) ? copy(settings.sounds) : [])
             .filter((sound) => sound && /^x\d+$/.test(sound.id) && numberOf(sound.id) >= 1 && numberOf(sound.id) <= MOST_SOUNDS
                 && typeof sound.def === "string" && typeof sound.name === "string" && typeof sound.from === "string"
+                // Settings come from whoever made a remix, a mix or a room. The synth of a sound is loaded
+                // only from this site's own files, under a name that is only a name.
+                && ownFiles(sound.from) && /^[A-Za-z0-9_-]{1,100}$/.test(sound.name) && /^x\d{1,3}_[A-Za-z0-9_-]{1,100}$/.test(sound.def)
                 && Array.isArray(sound.notes));
         if (JSON.stringify(sounds) !== JSON.stringify(this.getSounds(url))) this.setSounds(url, sounds);
 

@@ -26,6 +26,7 @@ const (
 	maxMixEvents   = 200000
 	maxTitleLength = 100
 	maxMixesEach   = 200 // How many mixes one user may keep.
+	maxTracklist   = 500 // How many lines a mix's list of tracks may have.
 )
 
 type mixHandlers struct {
@@ -65,14 +66,10 @@ type mixFull struct {
 
 // The parts of a mix that are looked at.
 type mixShape struct {
-	Version int     `json:"version"`
-	Length  float64 `json:"length"`
-	Tracks  []struct {
-		Context struct {
-			Title string `json:"title"`
-		} `json:"context"`
-	} `json:"tracks"`
-	Events []struct {
+	Version int               `json:"version"`
+	Length  float64           `json:"length"`
+	Tracks  []json.RawMessage `json:"tracks"`
+	Events  []struct {
 		T  float64  `json:"t"`
 		D  string   `json:"d"` // Which deck.
 		K  string   `json:"k"`
@@ -123,25 +120,53 @@ func readTracklist(data []byte) ([]tracklistEntry, float64, bool) {
 		return nil, 0, false
 	}
 
+	// When each deck next starts after each event, found in one pass from the end.
+	starts := make([]*float64, len(shape.Events))
+	next := map[string]*float64{}
+	never := -1.0
+	for i := len(shape.Events) - 1; i >= 0; i-- {
+		event := shape.Events[i]
+		starts[i] = next[event.D]
+		if event.K == "start" {
+			at := &never // It starts, at no time that can be believed: the track's own time stands.
+			if event.At != nil && *event.At >= 0 && *event.At <= shape.Length {
+				at = event.At
+			}
+			next[event.D] = at
+		}
+	}
+
+	// Each track is one of this site's (see own.go), and has a title for the list.
+	titles := make([]string, len(shape.Tracks))
+	for i, track := range shape.Tracks {
+		var has struct {
+			Context struct {
+				Title string `json:"title"`
+			} `json:"context"`
+		}
+		if !trackIsOwn(track) || json.Unmarshal(track, &has) != nil {
+			return nil, 0, false
+		}
+		titles[i] = cleanTitle(has.Context.Title)
+	}
+
 	list := []tracklistEntry{}
 	for i, event := range shape.Events {
 		if event.K != "track" || event.N == nil || *event.N < 0 || *event.N >= len(shape.Tracks) {
 			continue
 		}
-		title := cleanTitle(shape.Tracks[*event.N].Context.Title)
+		if len(list) >= maxTracklist {
+			return nil, 0, false
+		}
+		title := titles[*event.N]
 		// A track that is only set differently and started again is not listed twice in a row.
 		if len(list) > 0 && list[len(list)-1].Title == title {
 			continue
 		}
 		// It is heard from when its deck next starts, which may be some bars after it was put on.
 		at := event.T
-		for _, later := range shape.Events[i+1:] {
-			if later.D == event.D && later.K == "start" {
-				if later.At != nil && *later.At >= 0 && *later.At <= shape.Length {
-					at = *later.At
-				}
-				break
-			}
+		if later := starts[i]; later != nil && *later >= 0 {
+			at = *later
 		}
 		list = append(list, tracklistEntry{Title: title, At: at})
 	}
@@ -248,6 +273,17 @@ func (h *mixHandlers) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Whether they may keep another is asked before the mix is read, which is the costly part.
+	var count int
+	if err := h.db.QueryRow(r.Context(), `select count(*) from mixes where owner = $1`, who.ID).Scan(&count); err != nil {
+		fail(w, err)
+		return
+	}
+	if count >= maxMixesEach {
+		w.WriteHeader(http.StatusConflict)
+		return
+	}
+
 	var body struct {
 		Title string          `json:"title"`
 		Mix   json.RawMessage `json:"mix"`
@@ -270,16 +306,6 @@ func (h *mixHandlers) create(w http.ResponseWriter, r *http.Request) {
 	title := cleanTitle(body.Title)
 	if title == "" {
 		title = "Mix"
-	}
-
-	var count int
-	if err := h.db.QueryRow(r.Context(), `select count(*) from mixes where owner = $1`, who.ID).Scan(&count); err != nil {
-		fail(w, err)
-		return
-	}
-	if count >= maxMixesEach {
-		w.WriteHeader(http.StatusConflict)
-		return
 	}
 
 	list, _ := json.Marshal(tracklist)

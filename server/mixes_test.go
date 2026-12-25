@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -23,6 +24,10 @@ func testServer(t *testing.T) *httptest.Server {
 	database := os.Getenv("TEST_DATABASE_URL")
 	if database == "" {
 		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	// The tests empty the database they are given. One that is not named as a test's is not touched.
+	if parsed, err := url.Parse(database); err != nil || !strings.Contains(strings.ToLower(parsed.Path), "test") {
+		t.Fatal("TEST_DATABASE_URL must name a database with \"test\" in its name: the tests empty it")
 	}
 	handler, closeAll, err := newServer(context.Background(), config{database: database, playerDir: "..", version: "test"})
 	if err != nil {

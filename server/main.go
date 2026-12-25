@@ -184,6 +184,12 @@ func main() {
 		Addr:              cfg.listen,
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
+		// Nobody holds a connection for ever by sending or reading slowly. A live room's connection is
+		// taken out of these when it is made (the websocket library clears them).
+		ReadTimeout:    60 * time.Second,
+		WriteTimeout:   120 * time.Second,
+		IdleTimeout:    120 * time.Second,
+		MaxHeaderBytes: 64 << 10,
 	}
 
 	go func() {

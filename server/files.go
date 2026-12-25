@@ -25,6 +25,7 @@ import (
 
 const (
 	filesRemembered = 256 << 20       // Bytes of files kept in memory, at most.
+	fileEntryCost   = 512             // What remembering anything costs, even that there is no such file.
 	siteGoodFor     = 5 * time.Second // How long the site's settings and themes are believed without asking.
 )
 
@@ -53,22 +54,22 @@ func (c *fileCache) get(key string, goodFor time.Duration) *file {
 func (c *fileCache) put(key string, found *file) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.files == nil || c.bytes+len(found.data) > filesRemembered {
+	if c.files == nil || c.bytes+len(found.data)+fileEntryCost > filesRemembered {
 		// Out of room: everything is forgotten, and what is wanted is read again as it is asked for.
 		c.files, c.bytes = map[string]*file{}, 0
 	}
 	if old := c.files[key]; old != nil {
-		c.bytes -= len(old.data)
+		c.bytes -= len(old.data) + fileEntryCost
 	}
 	c.files[key] = found
-	c.bytes += len(found.data)
+	c.bytes += len(found.data) + fileEntryCost
 }
 
 func (c *fileCache) forget(key string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if old := c.files[key]; old != nil {
-		c.bytes -= len(old.data)
+		c.bytes -= len(old.data) + fileEntryCost
 		delete(c.files, key)
 	}
 }

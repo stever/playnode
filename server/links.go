@@ -36,7 +36,9 @@ const (
 	linksPerAddress  = 20
 	linksWithin      = 15 * time.Minute
 	linksPerHour     = 300 // Of the whole site: what an hour may cost the mail account.
+	newLinksPerHour  = 100 // Of those, how many may go to addresses that have no account yet.
 	verifiesPerAddrs = 30  // Tokens tried from one address, within linksWithin.
+	passwordsPerAddr = 30  // Passwords tried from one address, within linksWithin.
 )
 
 // limiter counts what happened lately under a name, and says when it is too much.
@@ -45,12 +47,43 @@ type limiter struct {
 	hits map[string][]time.Time
 }
 
+// The longest that anything is counted over. A name not heard of for this long can be forgotten.
+const limiterRemembers = time.Hour
+
 func (l *limiter) allow(key string, most int, within time.Duration) bool {
+	return l.count(key, most, within, true)
+}
+
+// spent says whether a name has had its fill, without counting anything.
+func (l *limiter) spent(key string, most int, within time.Duration) bool {
+	return !l.count(key, most-1, within, false)
+}
+
+// count answers whether one more is within the limit, and counts it if it is and if asked to. One that is
+// refused is not counted: being refused does not put off the time when the next is allowed.
+func (l *limiter) count(key string, most int, within time.Duration, add bool) bool {
 	now := time.Now()
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.hits == nil || len(l.hits) > 100000 { // Not without end.
+	if l.hits == nil {
 		l.hits = map[string][]time.Time{}
+	}
+	if len(l.hits) > 100000 { // Not without end: names not heard of lately go, and the rest stay as they are.
+		for name, hits := range l.hits {
+			if len(hits) == 0 || now.Sub(hits[len(hits)-1]) > limiterRemembers {
+				delete(l.hits, name)
+			}
+		}
+		if len(l.hits) > 100000 {
+			// Still too many, all of them recent: a flood. The site-wide counts are kept.
+			kept := map[string][]time.Time{}
+			for name, hits := range l.hits {
+				if strings.HasPrefix(name, "all") {
+					kept[name] = hits
+				}
+			}
+			l.hits = kept
+		}
 	}
 	recent := l.hits[key][:0]
 	for _, at := range l.hits[key] {
@@ -58,9 +91,16 @@ func (l *limiter) allow(key string, most int, within time.Duration) bool {
 			recent = append(recent, at)
 		}
 	}
-	recent = append(recent, now)
-	l.hits[key] = recent
-	return len(recent) <= most
+	allowed := len(recent) < most
+	if allowed && add {
+		recent = append(recent, now)
+	}
+	if len(recent) == 0 {
+		delete(l.hits, key)
+	} else {
+		l.hits[key] = recent
+	}
+	return allowed
 }
 
 // mailSettings is how mail is sent. With no host nothing is sent, and each link is written to the log.
@@ -77,18 +117,35 @@ func (m mailSettings) privateFromStart() bool { return m.port == "465" }
 
 func (m mailSettings) set() bool { return m.host != "" }
 
-// clientAddress is where a request came from. Behind a proxy on this machine or network it is what the
-// proxy says: the last address of X-Forwarded-For, which is the one the nearest proxy saw.
+// clientAddressHeader names a header in which the proxy in front gives the visitor's own address
+// (CLIENT_ADDRESS_HEADER: "CF-Connecting-IP" behind Cloudflare, say). Empty, X-Forwarded-For is read.
+var clientAddressHeader string
+
+// clientAddress is where a request came from, as limits count it. Behind a proxy on this machine or network
+// it is what the proxy says: the named header, or else the last address of X-Forwarded-For, which is the
+// one the nearest proxy saw. A proxy is only believed if it is on this machine or a private network: what
+// the header says is whatever a visitor likes if they can reach the server without going through it.
 func clientAddress(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		host = r.RemoteAddr
 	}
 	if ip := net.ParseIP(host); ip != nil && (ip.IsLoopback() || ip.IsPrivate()) {
-		forwarded := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
-		if last := strings.TrimSpace(forwarded[len(forwarded)-1]); net.ParseIP(last) != nil {
-			return last
+		if clientAddressHeader != "" {
+			if named := strings.TrimSpace(r.Header.Get(clientAddressHeader)); net.ParseIP(named) != nil {
+				host = named
+			}
+		} else {
+			// A header may be sent more than once: together they are one list.
+			forwarded := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+			if last := strings.TrimSpace(forwarded[len(forwarded)-1]); net.ParseIP(last) != nil {
+				host = last
+			}
 		}
+	}
+	// One customer has a whole /64 of IPv6 addresses, so they are counted as one.
+	if ip := net.ParseIP(host); ip != nil && ip.To4() == nil {
+		return ip.Mask(net.CIDRMask(64, 128)).String() + "/64"
 	}
 	return host
 }
@@ -266,6 +323,12 @@ func (m mailSettings) send(to, subject, text string) error {
 
 // sendLink sends an address its link, or writes it to the log where no mail is set up.
 func (a *app) sendLink(ctx context.Context, email, token string) {
+	// This runs by itself, after the answer: nothing thrown here may take the server down with it.
+	defer func() {
+		if thrown := recover(); thrown != nil {
+			log.Printf("error: a login link could not be sent: %v", thrown)
+		}
+	}()
 	link := a.cfg.siteURL + "/login/verify?token=" + url.QueryEscape(token)
 	if a.linkSent != nil { // For the tests.
 		a.linkSent(email, link)
@@ -296,9 +359,11 @@ func (a *app) handleLoginEmail(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
+	// The site's own budget says no to everyone alike once it is spent, and is spent only by mail that is
+	// sent (below): asking for addresses that get no mail costs nobody else their login.
 	if !a.links.allow("address "+clientAddress(r), linksPerAddress, linksWithin) ||
 		!a.links.allow("email "+email, linksPerEmail, linksWithin) ||
-		!a.links.allow("all", linksPerHour, time.Hour) {
+		a.links.spent("all", linksPerHour, time.Hour) {
 		w.WriteHeader(http.StatusTooManyRequests)
 		return
 	}
@@ -306,7 +371,13 @@ func (a *app) handleLoginEmail(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	enabled, exists, err := a.auth.hasUser(ctx, email)
 	must(err)
-	if (exists && enabled) || (!exists && a.cfg.signup) {
+	send := exists && enabled
+	if !exists && a.cfg.signup {
+		// Mail to addresses with no account is the smaller part of the budget, so that a flood of made-up
+		// addresses leaves the people who have accounts able to log in. Nothing in the answer says so.
+		send = a.links.allow("all new", newLinksPerHour, time.Hour)
+	}
+	if send && a.links.allow("all", linksPerHour, time.Hour) {
 		token := must1(a.auth.newLink(ctx, email))
 		// Sent after the answer, so that how long the answer takes says nothing either.
 		go a.sendLink(context.WithoutCancel(ctx), email, token)

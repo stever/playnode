@@ -219,7 +219,11 @@ nothing is sent, and each link is written to the server's log instead, which is 
 Links asked for are counted: 3 for one address and 20 from one network address in a quarter of an hour, and
 300 an hour for the whole site. Behind a web server on the same machine, the network address is the one that
 web server passes on (`X-Forwarded-For`); if that web server is itself behind another service, tell it which
-proxies to trust, or everyone will be counted together.
+proxies to trust, or everyone will be counted together. Or name the header in which that service gives the
+visitor's own address, as `CLIENT_ADDRESS_HEADER` (behind Cloudflare, `CF-Connecting-IP`): only do this where
+the server cannot be reached except through that service, since anyone who can reach it another way can put
+what they like in the header. A password login is counted too: 10 wrong passwords for one address and 30
+tries from one network address in a quarter of an hour.
 
 A user may also have a password, which the login form takes under "Use a password instead":
 

@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -167,7 +168,17 @@ func (a *app) recovering(next http.Handler) http.Handler {
 				a.page(w, r, "500.html", http.StatusInternalServerError)
 			}
 		}()
-		w.Header().Set("X-Content-Type-Options", "nosniff")
+		header := w.Header()
+		header.Set("X-Content-Type-Options", "nosniff")
+		// The site is not shown inside another site's page, does not say where its visitors came from, and
+		// takes no <base> or form target from elsewhere. (A theme's files set a stricter policy of their own.)
+		header.Set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'")
+		header.Set("X-Frame-Options", "SAMEORIGIN")
+		header.Set("Referrer-Policy", "same-origin")
+		header.Set("Cross-Origin-Opener-Policy", "same-origin")
+		if strings.HasPrefix(a.cfg.siteURL, "https://") {
+			header.Set("Strict-Transport-Security", "max-age=15552000")
+		}
 		next.ServeHTTP(w, r)
 	})
 }

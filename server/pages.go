@@ -110,7 +110,12 @@ func (a *app) handleOther(w http.ResponseWriter, r *http.Request) {
 		a.serveStored(w, r, found, path, "no-cache")
 
 	case first == "u" && len(parts) == 2:
-		// Where profiles used to be.
+		// Where profiles used to be. Only to what could be a handle: anything else could be made to lead
+		// off the site ("/\\other.example" is another site to a browser).
+		if !handlePattern.MatchString(parts[1]) {
+			notFound()
+			return
+		}
 		http.Redirect(w, r, "/"+parts[1], http.StatusMovedPermanently)
 
 	// The page of a remix whose user has no handle, and where every remix's page used to be; a recorded
@@ -165,11 +170,7 @@ func (a *app) handleProfileFeed(w http.ResponseWriter, r *http.Request, handle s
 		return
 	}
 
-	scheme := "http"
-	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
-		scheme = "https"
-	}
-	base := scheme + "://" + r.Host
+	base := a.cfg.siteURL // The site's own address, not whatever the request says it asked for.
 	here := base + "/" + xmlAttribute.Replace(*p.Handle)
 	name := shownName(p.DisplayName, p.Handle)
 	stamp := func(seconds int64) string { return time.Unix(seconds, 0).UTC().Format("2006-01-02T15:04:05Z") }
@@ -255,7 +256,11 @@ func (a *app) handleSource(w http.ResponseWriter, r *http.Request) {
 				}
 				// Not what is made from the source, nor what is only this machine's.
 				base := entry.Name()
-				if base == ".env" || base == "node_modules" || base == "playnode-server" || strings.HasSuffix(base, ".log") {
+				// Nor anything hidden but the two that belong to the source: a file of settings or an
+				// editor's leavings must not go out with it.
+				hidden := strings.HasPrefix(base, ".") && base != ".env.example" && base != ".gitignore" && base != ".dockerignore"
+				if hidden || base == "node_modules" || base == "playnode-server" || strings.HasSuffix(base, ".log") ||
+					strings.HasSuffix(base, "~") || strings.HasSuffix(base, ".swp") || strings.HasSuffix(base, ".dump") {
 					if entry.IsDir() {
 						return filepath.SkipDir
 					}
@@ -306,6 +311,12 @@ func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	username, _ := sent["username"].(string)
 	password, _ := sent["password"].(string)
+	// Counted by where it came from as well as by whose it is: trying one password on many addresses is
+	// turned away as trying many on one is.
+	if len(username) > 254 || len(password) > 1000 || !a.links.allow("password "+clientAddress(r), passwordsPerAddr, linksWithin) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		return
+	}
 	answer, err := a.auth.login(r.Context(), username, password)
 	if errors.Is(err, errTooManyTries) {
 		w.WriteHeader(http.StatusTooManyRequests)
