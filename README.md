@@ -101,8 +101,12 @@ The server brings the database up to date when it starts, and cannot take it bac
 release after one that changed the database, restore the backup taken before. A release's notes say when it
 changes the database.
 
-To make a release: set the version in `package.json`, commit, and push a tag of the same number
-(`git tag v0.1.0 && git push origin v0.1.0`). The tag builds the images and makes the release on GitHub.
+Every change to the code is also built under a name of its own that stays, made of the last release, how many
+changes since, and the change: `:0.1.0-3-g1a2b3c4`. The page's "source code" link says which build a site runs.
+
+`./release` makes a release: it numbers it (the next patch number, or `./release minor`), commits the number,
+tags it and pushes, and the tag builds the images and makes the release on GitHub. `./release --dry` says what
+it would release.
 
 ## A site's own things
 

@@ -23,6 +23,9 @@ WORKDIR /app
 COPY . .
 COPY --from=web /project/static/dist ./static/dist
 COPY --from=server /playnode-server /usr/local/bin/playnode-server
-ENV PLAYER_DIR=/app LISTEN=0.0.0.0:80
+# Which build this is, where it is not a release: the last release, how many changes since, and the change
+# (as "git describe" says it, such as 0.1.0-3-g1a2b3c4). The pages show it as the player's version.
+ARG PLAYNODE_BUILD=
+ENV PLAYER_DIR=/app LISTEN=0.0.0.0:80 PLAYNODE_BUILD=${PLAYNODE_BUILD}
 EXPOSE 80
 CMD ["playnode-server"]

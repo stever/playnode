@@ -24,7 +24,7 @@ type config struct {
 	listen    string // The address to listen on.
 	database  string // The PostgreSQL connection string.
 	playerDir string // The top of the player: where static/, src/ and package.json are.
-	version   string // The player's version, from package.json.
+	version   string // The player's version: the release in package.json, or the build that PLAYNODE_BUILD names.
 
 	siteURL string       // The site's address as its visitors know it, with no slash at its end: login links start with it.
 	source  string       // Where the page's "source code" link goes: the player's repository, or /source here.
@@ -84,6 +84,10 @@ func readConfig() (config, error) {
 	}
 	json.Unmarshal(data, &pkg)
 	cfg.version = pkg.Version
+	// A build between releases says which it is (see the Dockerfile).
+	if build := strings.TrimPrefix(os.Getenv("PLAYNODE_BUILD"), "v"); build != "" {
+		cfg.version = build
+	}
 
 	cfg.listen = env("LISTEN", "127.0.0.1:8080")
 	cfg.database = os.Getenv("DATABASE_URL")

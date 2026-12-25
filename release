@@ -1,0 +1,57 @@
+#!/bin/bash
+# Make a release of Playnode: number it, tag it and push it. GitHub then builds the release's images and
+# makes the release there with notes of what changed (.github/workflows/docker.yml).
+#
+#   ./release            the next patch release (0.1.0 -> 0.1.1)
+#   ./release minor      the next minor release (0.1.3 -> 0.2.0): for a release that changes the database,
+#                        the track format, or how a site is run
+#   ./release major      the next major release
+#   ./release 0.3.0      a number of your choosing
+#   ./release --dry ...  say what would be done, and do nothing
+#
+# It releases what is on main here, which must be committed and must hold everything that is on GitHub's
+# main. Changes not yet pushed are pushed with it. The server's tests are run first where a test database
+# is named (TEST_DATABASE_URL).
+set -e
+cd "$(dirname "$0")"
+dry=; [ "$1" = "--dry" ] && { dry=1; shift; }
+bump=${1:-patch}
+
+[ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || { echo "Not on main." >&2; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "There are changes here that are not committed." >&2; exit 1; }
+git fetch -q origin main --tags
+git merge-base --is-ancestor origin/main HEAD || { echo "GitHub's main has changes that are not here: pull first." >&2; exit 1; }
+
+current=$(sed -n 's/^ *"version": *"\(.*\)",\{0,1\}$/\1/p' package.json | head -1)
+IFS=. read -r major minor patch <<< "$current"
+case "$bump" in
+    patch) next="$major.$minor.$((patch + 1))" ;;
+    minor) next="$major.$((minor + 1)).0" ;;
+    major) next="$((major + 1)).0.0" ;;
+    *) next="$bump" ;;
+esac
+echo "$next" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Not a version: $next" >&2; exit 1; }
+# The first release may be the number that package.json already has.
+if git rev-parse -q --verify "refs/tags/v$next" > /dev/null; then echo "v$next is already a release." >&2; exit 1; fi
+last=$(git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null || true)
+if [ -n "$last" ] && [ "$(git rev-list --count "$last"..HEAD)" = "0" ]; then echo "Nothing has changed since $last." >&2; exit 1; fi
+
+echo "Release $next (now $current${last:+, last release $last}):"
+git log --oneline ${last:+$last..}HEAD | sed 's/^/  /' | head -40
+if grep -q . <(git diff --name-only ${last:+$last} HEAD -- server/migrations 2>/dev/null); then
+    echo "  NOTE: this release changes the database (server/migrations). Say so in its notes; consider minor."
+fi
+[ -n "$dry" ] && { echo "(dry run: nothing done)"; exit 0; }
+
+if [ -n "$TEST_DATABASE_URL" ]; then (cd server && go test ./...); else echo "No TEST_DATABASE_URL: the tests were not run."; fi
+
+if [ "$next" != "$current" ]; then
+    sed -i "0,/\"version\": *\"$current\"/s//\"version\": \"$next\"/" package.json
+    # The lock file names the version twice, at its top.
+    [ -f package-lock.json ] && sed -i "1,12s/\"version\": \"$current\"/\"version\": \"$next\"/" package-lock.json
+    git add package.json package-lock.json
+    git commit -q -m "Release $next"
+fi
+git tag -a "v$next" -m "Playnode $next"
+git push origin main "v$next"
+echo "Pushed v$next. GitHub is building ghcr.io/stever/playnode:$next and making the release."

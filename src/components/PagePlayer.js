@@ -168,7 +168,7 @@ class PagePlayer extends React.Component {
                             rel="noopener noreferrer" title="GNU Affero General Public License, version 3 or later">GNU AGPL</a> &middot; <a
                             {...(window.SITE.player.source === "/source"
                                 ? {href: "/source", title: `Download the source code of ${window.SITE.player.name} ${window.SITE.player.version}`}
-                                : {href: window.SITE.player.source, target: "_blank", rel: "noopener noreferrer", title: `The source code of ${window.SITE.player.name}`})}>source code</a>
+                                : {href: window.SITE.player.source, target: "_blank", rel: "noopener noreferrer", title: `The source code of ${window.SITE.player.name} (this is ${window.SITE.player.version})`})}>source code</a>
                         </div>
                     </div>
                     <div className="middle-controls noselect">

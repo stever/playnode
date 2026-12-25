@@ -1,9 +1,11 @@
 name: Build & publish container image
 
-# Every push to main builds the image "latest", and so does each Saturday, to pick up fixes in the images it
-# is built on. Pushing a tag v1.2.3 is a release: it builds the images "1.2.3" and "1.2", which do not change
-# afterwards except by a later 1.2.x, and makes a release on GitHub with notes of what changed since the last.
-# The tag must be the version in package.json, which is the version the site's pages show.
+# Every push to main builds an image, and so does each Saturday, to pick up fixes in the images it is built
+# on. Such a build is "latest", and also has a name of its own that stays: the last release, how many changes
+# since, and the change, as "git describe" says it (0.1.0-3-g1a2b3c4). The pages show that as the version.
+#
+# Pushing a tag v1.2.3 is a release: it builds the images "1.2.3" and "1.2" and makes a release on GitHub with
+# notes of what changed since the last. The tag must be the version in package.json. ./release does all of it.
 
 on:
   workflow_dispatch:
@@ -25,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # The tags and the history, to name the build.
 
       - name: Work out the image's tags
         id: tags
@@ -46,9 +50,17 @@ jobs:
               fi
               echo "tags=$IMAGE:$version,$IMAGE:${version%.*}" >> "$GITHUB_OUTPUT"
               echo "release=v$version" >> "$GITHUB_OUTPUT"
+              echo "build=$version" >> "$GITHUB_OUTPUT"
               ;;
             *)
-              echo "tags=$IMAGE:latest" >> "$GITHUB_OUTPUT"
+              # Since the last release; before there is one, the version in package.json and the change.
+              build=$(git describe --tags --match 'v[0-9]*' 2>/dev/null | sed 's/^v//')
+              if [ -z "$build" ]; then
+                inside=$(sed -n 's/^ *"version": *"\(.*\)",\{0,1\}$/\1/p' package.json | head -1)
+                build="$inside-0-g$(git rev-parse --short=7 HEAD)"
+              fi
+              echo "tags=$IMAGE:latest,$IMAGE:$build" >> "$GITHUB_OUTPUT"
+              echo "build=$build" >> "$GITHUB_OUTPUT"
               ;;
           esac
 
@@ -65,6 +77,7 @@ jobs:
           context: .
           push: true
           tags: ${{ steps.tags.outputs.tags }}
+          build-args: PLAYNODE_BUILD=${{ steps.tags.outputs.build }}
 
       - name: Make the release
         if: steps.tags.outputs.release != ''
