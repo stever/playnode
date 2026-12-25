@@ -85,6 +85,25 @@ It starts with an empty library and its own plain theme, at `http://127.0.0.1:80
 the synth engine from `node_modules` to `static/dist`. Settings are described in `.env.example`, and the server
 in `server/README.md`.
 
+### Versions
+
+The image `ghcr.io/stever/playnode:latest` is the newest code, and changes with every change to it. A release
+has a number, and its images do not change: `:0.1.0` is that release, and `:0.1` is the newest `0.1.x`. A site
+that people rely on should name a release (`PLAYNODE_IMAGE` in `.env`), and move to a newer one when it chooses:
+
+```bash
+docker compose exec playnode playnode-server backup
+# change PLAYNODE_IMAGE in .env
+docker compose pull && docker compose up -d
+```
+
+The server brings the database up to date when it starts, and cannot take it back. To return to an earlier
+release after one that changed the database, restore the backup taken before. A release's notes say when it
+changes the database.
+
+To make a release: set the version in `package.json`, commit, and push a tag of the same number
+(`git tag v0.1.0 && git push origin v0.1.0`). The tag builds the images and makes the release on GitHub.
+
 ## A site's own things
 
 Nothing of a site is in Playnode. A site's name and themes, its tracks, the presets of its visuals and its users
