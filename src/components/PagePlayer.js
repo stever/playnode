@@ -14,6 +14,7 @@ import SkipNextIcon from "@material-ui/icons/SkipNext";
 import ShuffleIcon from "@material-ui/icons/Shuffle";
 import AccountCircleIcon from "@material-ui/icons/AccountCircle";
 import SettingsIcon from "@material-ui/icons/Settings";
+import LookSwitch from "./LookSwitch";
 import {addEllipsisTitles} from "../functions";
 import {pause, resume, previous, next, loadPlaylist, playTrack} from "../redux/actions/track";
 import {openLogin} from "../redux/actions/identity";
@@ -220,6 +221,7 @@ class PagePlayer extends React.Component {
                             </React.Fragment>
                             }
                         </div>
+                        <LookSwitch/>
                         <div className="icon-button noselect settings-toggle" title="Visualiser settings">
                             <SettingsIcon
                                 style={{width: "28px", height: "28px", marginRight: "12px"}}

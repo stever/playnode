@@ -12,9 +12,16 @@ const DRAFT = "site-theme-draft";
 // (the script in the page's head does that).
 const OWN = "playnode-own-theme";
 
-const told = () => window.dispatchEvent(new Event("playnode-theme"));
 const worn = () => document.querySelector("link[data-site-theme]");
 const draft = () => document.getElementById(DRAFT);
+
+// The page is marked (data-plain) while it wears the default theme: no theme of a site's, and none being
+// worked on. Only then do the default theme's two looks apply (see static/theme/theme.css).
+const mark = () => document.documentElement.toggleAttribute("data-plain", !worn() && !draft());
+const told = () => {
+    mark();
+    window.dispatchEvent(new Event("playnode-theme"));
+};
 
 // The site's theme, or null for the default look: as the page says, or else (a page from a server that does
 // not say) as the page was sent.
@@ -76,7 +83,40 @@ function put(href) {
     const after = old || document.querySelector('link[rel="stylesheet"][href="/static/theme/theme.css"]');
     if (after) after.insertAdjacentElement("afterend", added);
     else document.head.appendChild(added);
+    mark();
 }
+
+// ---------- the default theme's two looks ----------
+
+// The default theme is light or dark. Until the visitor chooses, their machine decides. The choice is kept in
+// the browser, and the script in the page's head puts it on before anything is drawn.
+const LOOK = "playnode-look";
+const machine = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+const machineLook = () => machine && machine.matches ? "dark" : "light";
+
+// plain says whether the page wears the default theme, which is when the looks apply.
+export const plain = () => document.documentElement.hasAttribute("data-plain");
+
+// look is the look that the default theme shows now: "light" or "dark".
+export const look = () => document.documentElement.getAttribute("data-look") || machineLook();
+
+// setLook chooses a look. A choice that is what the machine asks for anyway is not kept, so that the page
+// goes on following the machine.
+export function setLook(chosen) {
+    const same = chosen === machineLook();
+    if (same) document.documentElement.removeAttribute("data-look");
+    else document.documentElement.setAttribute("data-look", chosen);
+    try {
+        if (same) window.localStorage.removeItem(LOOK);
+        else window.localStorage.setItem(LOOK, chosen);
+    } catch (error) {
+        // Not remembered: the machine's look shows when the page is next loaded.
+    }
+    told();
+}
+
+// The machine changing its mind is a change of theme for whoever follows it.
+if (machine && machine.addEventListener) machine.addEventListener("change", told);
 
 // showDraft puts a theme that is being worked on over the page, in place of the site's.
 export function showDraft(css) {

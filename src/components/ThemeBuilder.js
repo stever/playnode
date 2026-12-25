@@ -384,6 +384,18 @@ class ThemeBuilder extends React.Component {
                                             <span className="colour-unit">high</span>
                                         </div>
                                     ) : (
+                                        <React.Fragment>
+                                        <div className="theme-line">
+                                            <span className="colour-name">An icon before the name</span>
+                                            <Choice value={settings.logo.icon || "none"} ariaLabel="The icon before the site's name"
+                                                    options={[{value: "player", label: `${window.SITE.player.name}'s own`}, {value: "none", label: "None"},
+                                                        ...images.map((file) => ({value: file.name, label: file.name}))]}
+                                                    onChange={(icon) => this.change({logo: {...settings.logo, icon}})}/>
+                                            <Button size="small" variant="outlined" color="primary" disabled={busy}
+                                                    onClick={() => this.choose("image/*", false, ([file]) => {
+                                                        if (IMAGE_FILE.test(file)) this.change({logo: {...this.state.settings.logo, icon: file}});
+                                                    })}>Add an icon</Button>
+                                        </div>
                                         <div className="theme-line">
                                             <span className="colour-name">The name's lettering</span>
                                             <Choice value={settings.logo.font} ariaLabel="The font of the site's name"
@@ -395,6 +407,8 @@ class ThemeBuilder extends React.Component {
                                                     options={[300, 400, 500, 600, 700, 800, 900].map((weight) => ({value: weight, label: String(weight)}))}
                                                     onChange={(weight) => this.change({logo: {...settings.logo, weight}})}/>
                                         </div>
+                                        <p className="note">The name is the site's own, which is set on the site's settings page. A picture, chosen above, takes the place of both the icon and the name.</p>
+                                        </React.Fragment>
                                     )}
                                 </div>
 

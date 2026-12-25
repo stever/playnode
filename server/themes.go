@@ -45,6 +45,9 @@ type themeLogo struct {
 	Font   string `json:"font"` // For the name: "body", "mono" or "label".
 	Size   int    `json:"size"`
 	Weight int    `json:"weight"`
+	// Beside the name: "player" for the player's own icon, "none", or a picture of the theme's. A theme that
+	// was made before there were icons says nothing, and has none.
+	Icon string `json:"icon"`
 }
 
 type themeSettings struct {
@@ -83,24 +86,25 @@ const (
 	themeCornersUsual = 6
 )
 
-// defaultTheme is the player's own look, as settings: what a new theme starts from.
+// defaultTheme is the player's own look, as settings: what a new theme starts from. It is the light look of
+// the two that the default theme has (its dark one is only in static/theme/theme.css).
 func defaultTheme() themeSettings {
 	return themeSettings{
-		Scheme: "dark",
+		Scheme: "light",
 		Colors: map[string]string{
-			"text": "#d0d4dc", "text-strong": "#ffffff", "text-dim": "#8a93a3", "icon": "#a3abba",
-			"inactive": "rgba(255, 255, 255, 0.3)", "link": "#f0a840", "link-visited": "#d89530", "accent": "#f0a840",
-			"favourite": "#f0c040", "outline": "#1c2028",
-			"page": "#1c2028", "panel": "rgba(18, 21, 27, 0.88)", "panel-clear": "rgba(18, 21, 27, 0.55)",
-			"panel-solid": "#12151b", "panel-alt": "#171b23", "raised": "#232833", "table-head": "#232833", "bar": "#12151b",
-			"header-top": "rgba(18, 21, 27, 0.9)", "header-bottom": "rgba(18, 21, 27, 0.25)", "scroll-thumb": "#4a5262",
-			"line": "#2c323e", "line-strong": "#3a4250", "rule": "#3a4250",
-			"dialog": "rgba(18, 21, 27, 0.92)", "button": "#7a5210", "button-hover": "#5f400c", "button-text": "#ffe2b0",
+			"text": "#222222", "text-strong": "#000000", "text-dim": "#666666", "icon": "#555555",
+			"inactive": "rgba(0, 0, 0, 0.3)", "link": "#b8650a", "link-visited": "#96520a", "accent": "#f08a12",
+			"favourite": "#e89a00", "outline": "#f6f6f6",
+			"page": "#f6f6f6", "panel": "rgba(255, 255, 255, 0.9)", "panel-clear": "rgba(255, 255, 255, 0.6)",
+			"panel-solid": "#ffffff", "panel-alt": "#f7f7f7", "raised": "#ececec", "table-head": "#efefef", "bar": "#ffffff",
+			"header-top": "rgba(246, 246, 246, 0.92)", "header-bottom": "rgba(246, 246, 246, 0.3)", "scroll-thumb": "#b9b9b9",
+			"line": "#e2e2e2", "line-strong": "#cfcfcf", "rule": "#cfcfcf",
+			"dialog": "rgba(255, 255, 255, 0.96)", "button": "#f8ad52", "button-hover": "#ffbb66", "button-text": "#1e1300",
 		},
-		Fonts:    map[string]string{"body": systemSans, "mono": systemMono, "label": systemSans},
+		Fonts:    map[string]string{"body": systemSans, "mono": systemMono, "label": `"Play", ` + systemSans},
 		Faces:    []themeFace{},
 		Backdrop: themeBackdrop{Kind: "none", Fit: "tile"},
-		Logo:     themeLogo{Kind: "name", Font: "body", Size: 20, Weight: 700},
+		Logo:     themeLogo{Kind: "name", Font: "label", Size: 20, Weight: 700, Icon: "player"},
 		Corners:  themeCornersUsual,
 	}
 }
@@ -216,6 +220,12 @@ func (s *themeSettings) check() string {
 	if logo.Weight == 0 {
 		logo.Weight = usual.Logo.Weight
 	}
+	if logo.Icon == "" {
+		logo.Icon = "none"
+	}
+	if logo.Icon != "none" && logo.Icon != "player" && !isPicture(logo.Icon) {
+		return "logo"
+	}
 	if (logo.Kind != "name" && logo.Kind != "image") || themeFontVars[logo.Font] == "" ||
 		logo.Size < 10 || logo.Size > 40 || logo.Weight < 100 || logo.Weight > 900 ||
 		(logo.File != "" && !isPicture(logo.File)) ||
@@ -271,8 +281,17 @@ func (s themeSettings) css(base string) string {
 	if s.Logo.Kind == "image" {
 		fmt.Fprintf(&out, ".site-logo {\n    width: %dpx;\n    height: %dpx;\n    background: url(\"%s%s\") center / contain no-repeat;\n    font-size: 0;\n    line-height: 0;\n}\n",
 			s.Logo.Width, s.Logo.Height, base, s.Logo.File)
+		out.WriteString("\n.site-logo::before {\n    display: none;\n}\n")
 	} else {
 		fmt.Fprintf(&out, ".site-logo {\n    font-family: var(%s);\n    font-size: %dpx;\n    font-weight: %d;\n}\n", themeFontVars[s.Logo.Font], s.Logo.Size, s.Logo.Weight)
+		// The icon beside the name. The player's own is what the default theme shows, so nothing is said for it.
+		switch s.Logo.Icon {
+		case "player":
+		case "none", "":
+			out.WriteString("\n.site-logo::before {\n    display: none;\n}\n")
+		default:
+			fmt.Fprintf(&out, "\n.site-logo::before {\n    background-image: url(\"%s%s\");\n}\n", base, s.Logo.Icon)
+		}
 	}
 
 	if strings.TrimSpace(s.CSS) != "" {

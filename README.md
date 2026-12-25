@@ -117,7 +117,9 @@ runs in a container, say in `server/.env` how they are run, with how to reach th
 ### Themes
 
 How a site looks is a theme. A site may have many, and wears one, or the player's default look
-(`static/theme/theme.css`, in which every colour and font the player uses is a variable). Themes are kept in the
+(`static/theme/theme.css`, in which every colour and font the player uses is a variable). The default look is
+light or dark: it follows the visitor's machine until they choose with the switch in the player's bar. A site's
+theme is one look, and the switch is not shown with it. Themes are kept in the
 database (`themes`, `theme_files`) and are made and changed in the site's own theme builder, at `/admin/themes`:
 
 - every colour, each with how solid it is; or a whole set worked out from two (the page's and the one that
@@ -125,7 +127,8 @@ database (`themes`, `theme_files`) and are made and changed in the site's own th
 - the three fonts (text, track names, small headings), from fonts every device has or from font files of the
   theme's own, each used for whatever weight the theme says;
 - a picture behind the page, tiled, stretched or centred;
-- a logo: the site's name in words, or a picture;
+- a logo: the site's name in words with an icon before it (the player's own, one of the theme's, or none), or a
+  picture in place of both;
 - how round the corners are;
 - CSS of its own, for anything the settings do not reach;
 - its files: pictures, fonts and icons. Those of the theme in use are also served at `/theme/<name>`, which is

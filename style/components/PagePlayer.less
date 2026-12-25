@@ -184,6 +184,11 @@
       width: calc(50vw - 391px); // NOTE: Change this if adding more buttons to the right.
     }
 
+    // The default theme has one more button, the switch between its two looks.
+    :root[data-plain] & .stretch {
+      width: calc(50vw - 431px);
+    }
+
     .preset-controls {
       display: inline-flex;
       align-items: center;

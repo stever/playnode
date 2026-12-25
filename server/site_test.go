@@ -430,7 +430,7 @@ func TestSiteFromDatabase(t *testing.T) {
 	}
 	_, css := call(t, server, "GET", "/themes/"+key+"/theme.css", "", "")
 	for _, want := range []string{
-		"color-scheme: light;", "--text: #123456;", "--panel: rgba(1, 2, 3, 0.5);", "--link: #f0a840;", `--font: "A Font", sans-serif;`,
+		"color-scheme: light;", "--text: #123456;", "--panel: rgba(1, 2, 3, 0.5);", "--link: #b8650a;", `--font: "A Font", sans-serif;`,
 		`src: url("/themes/` + key + `/fonts/a.woff2") format("woff2");`, `--background: url("/themes/` + key + `/logo.png") center / cover no-repeat;`,
 		"--radius: 0px;", "width: 99px;", `.x { background: url("/themes/` + key + `/logo.png") }`,
 	} {
@@ -729,5 +729,41 @@ func TestThemeFromStylesheet(t *testing.T) {
 	}
 	if len(notes) != 2 {
 		t.Errorf("the notes: %q", notes)
+	}
+}
+
+// The icon before the site's name: the player's own in the default theme, a theme's own picture, or none;
+// a theme from before there were icons has none, and a picture as the logo takes the icon's place too.
+func TestLogoIcon(t *testing.T) {
+	hidden := ".site-logo::before {\n    display: none;\n}"
+	css := func(change func(*themeSettings)) string {
+		settings := defaultTheme()
+		change(&settings)
+		if wrong := settings.check(); wrong != "" {
+			t.Fatalf("the settings: %s", wrong)
+		}
+		return settings.css("/themes/x/")
+	}
+	if got := css(func(s *themeSettings) {}); strings.Contains(got, "::before") {
+		t.Errorf("the default theme says something of the icon:\n%s", got)
+	}
+	if got := css(func(s *themeSettings) { s.Logo.Icon = "" }); !strings.Contains(got, hidden) {
+		t.Errorf("a theme that says nothing of an icon has one:\n%s", got)
+	}
+	if got := css(func(s *themeSettings) { s.Logo.Icon = "none" }); !strings.Contains(got, hidden) {
+		t.Errorf("a theme with no icon has one:\n%s", got)
+	}
+	if got := css(func(s *themeSettings) { s.Logo.Icon = "mark.svg" }); !strings.Contains(got, `.site-logo::before {`+"\n"+`    background-image: url("/themes/x/mark.svg");`) || strings.Contains(got, hidden) {
+		t.Errorf("a theme's own icon:\n%s", got)
+	}
+	if got := css(func(s *themeSettings) {
+		s.Logo.Kind, s.Logo.File, s.Logo.Width, s.Logo.Height = "image", "logo.png", 99, 41
+	}); !strings.Contains(got, hidden) {
+		t.Errorf("a picture as the logo keeps the icon:\n%s", got)
+	}
+	bad := defaultTheme()
+	bad.Logo.Icon = "run.js"
+	if bad.check() != "logo" {
+		t.Error("an icon that is not a picture was taken")
 	}
 }

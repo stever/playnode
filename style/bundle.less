@@ -102,9 +102,22 @@ img {
 }
 
 .site-logo {
-  display: block;
+  display: flex;
+  align-items: center;
   text-decoration: none !important;
   pointer-events: auto;
+}
+
+// An icon before the name, sized by the name's lettering. The default theme gives it the player's own icon
+// (static/theme/theme.css); a site's theme gives it a picture of its own, or takes it away.
+.site-logo::before {
+  content: "";
+  flex: none;
+  display: none;
+  width: 1.4em;
+  height: 1.4em;
+  margin-right: 0.45em;
+  background: center / contain no-repeat;
 }
 
 // Back and forward (HistoryArrows.js), after the site's name: only where the browser's own are not shown,

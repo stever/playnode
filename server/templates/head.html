@@ -26,6 +26,13 @@
             link.href = own;
         }
     } catch (e) {}
+    // The default theme has a light look and a dark one. The page is marked while it wears no theme of a
+    // site's, and with the look the visitor chose, if they chose one: otherwise their machine decides.
+    try {
+        var look = localStorage.getItem("playnode-look");
+        if (look === "light" || look === "dark") document.documentElement.setAttribute("data-look", look);
+    } catch (e) {}
+    if (!document.querySelector("link[data-site-theme]")) document.documentElement.setAttribute("data-plain", "");
     </script>
     {{- if .Site.HeadHTML}}
     {{.Site.HeadHTML}}
