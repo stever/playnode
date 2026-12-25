@@ -79,7 +79,8 @@ class RemixList extends React.Component {
         }
         // Nothing is drawn until it is known whether there is anything, so that an empty list does not
         // show for a moment. The end of the list still has to be there, to ask for the first part.
-        const waiting = !top;
+        // A list that has been asked for and not yet answered is still waiting: its total is not known.
+        const waiting = !top || top.total == null;
 
         return (
             <div className={classNames("remix-list", {waiting, "no-by": !!this.props.items && !this.props.showBy, "no-count": !!this.props.noCount})}>
