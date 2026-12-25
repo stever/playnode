@@ -17,6 +17,10 @@ import (
 // The player's own name. A site gives itself a name in its settings.
 const playerName = "Playnode"
 
+// playerMark follows the player's name where the page credits it. "Playnode" is a registered trade mark (see
+// TRADEMARKS.md). A changed version that is passed on takes a name of its own above and empties this.
+const playerMark = "®"
+
 // playerSite is the player's own website.
 const playerSite = "https://playnode.net"
 

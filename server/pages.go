@@ -37,7 +37,7 @@ func (a *app) page(w http.ResponseWriter, r *http.Request, name string, status i
 		"theme":    site.Theme,
 		"themeCss": site.ThemeCSS,
 		"signup":   a.cfg.signup, // Whether logging in with a new address makes an account.
-		"player":   map[string]string{"name": playerName, "version": a.cfg.version, "source": a.cfg.source, "site": playerSite},
+		"player":   map[string]string{"name": playerName, "mark": playerMark, "version": a.cfg.version, "source": a.cfg.source, "site": playerSite},
 	}))
 	var out bytes.Buffer
 	must(a.pages.ExecuteTemplate(&out, name, map[string]any{"Site": site, "PageData": template.JS(data)}))
@@ -232,7 +232,7 @@ func (a *app) handleProfileFeed(w http.ResponseWriter, r *http.Request, handle s
 // The files that make up the player's source code, which anyone using a site that runs it may download.
 // Nothing of a site is in this list: its tracks, theme and database are elsewhere.
 var sourceFiles = []string{
-	"LICENSE", "README.md", ".env.example", "server", "src", "style", "static/theme", "static/synthdefs", "tests",
+	"LICENSE", "TRADEMARKS.md", "README.md", ".env.example", "server", "src", "style", "static/theme", "static/synthdefs", "tests",
 	"package.json", "package-lock.json", "webpack.config.js", "copy-engine.js", "Dockerfile", "docker-compose.yaml",
 }
 

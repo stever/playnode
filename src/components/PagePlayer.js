@@ -164,7 +164,7 @@ class PagePlayer extends React.Component {
                         {/* The player's licence asks that its source code is offered to everyone who uses the site. */}
                         <div className="player-source ellipsis">
                             Powered by <a href={window.SITE.player.site} target="_blank" rel="noopener noreferrer"
-                                          title={`${window.SITE.player.name}'s website`}>{window.SITE.player.name}</a>, free software under the <a
+                                          title={`${window.SITE.player.name}'s website`}>{window.SITE.player.name}</a>{window.SITE.player.mark}, free software under the <a
                             href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank"
                             rel="noopener noreferrer" title="GNU Affero General Public License, version 3 or later">GNU AGPL</a> &middot; <a
                             {...(window.SITE.player.source === "/source"

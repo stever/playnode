@@ -8,7 +8,7 @@ SuperCollider synths and the notes of each of its sections. The page plays them 
 Left alone a track plays through its sections as it was arranged. A listener can choose a section, loop it, and
 turn dials that change the sound while it plays.
 
-Playnode is free software under the GNU Affero General Public License, version 3 or later (see `LICENSE`).
+Playnode® is free software under the GNU Affero General Public License, version 3 or later (see `LICENSE`).
 A site that runs it must offer the source code of what it runs to the people who use it. Every page has a
 "source code" link for that. It goes to this repository, which is right for a site that runs Playnode as it is
 published. A site that runs changed code sets `SOURCE_URL` to where that code is published, or to `/source`,
@@ -17,8 +17,10 @@ a download that the site puts together from the files it runs from.
 The music a site plays, its theme and its name are not part of Playnode. They are kept in the site's database,
 outside this source code, and their owners decide their terms.
 
-"Playnode" is a registered trade mark. The licence covers the code, not the name: a changed version that is
-passed on should not be presented as Playnode itself.
+"Playnode" is a registered trade mark of Steven Robertson. The licence covers the code, not the name or the
+logo: a changed version that is passed on takes a name and an icon of its own, and may say that it is based on
+Playnode. What may be done with the name without asking, and what needs another name, is in
+[`TRADEMARKS.md`](TRADEMARKS.md).
 
 ## Running it
 
