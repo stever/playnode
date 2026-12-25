@@ -453,11 +453,11 @@ class Instrument extends React.Component {
                                             })}
                                             {sliders.map(([control, min, max]) => {
                                                 const value = engine.getControl(url, def, control);
+                                                const preset = engine.getPreset(url, def, control);
                                                 return (
                                                     <Knob key={control} label={control} min={min} max={max}
                                                           value={value != null ? value : null}
-                                                          text={value != null ? this.formatValue(value) : "\u2014"}
-                                                          title={value != null ? undefined : "Not turned: plays as the track was written"}
+                                                          {...this.presetProps(value, preset, min, max)}
                                                           onChange={(to) => this.setControl(def, control, to)}
                                                           onReset={() => this.clearControl(def, control)}/>
                                                 );
@@ -556,11 +556,11 @@ class Instrument extends React.Component {
                             <div className="knobs effects-knobs whole-knobs noselect">
                                 {sliders.map(([control, min, max]) => {
                                     const value = engine.getControl(url, def, control);
+                                    const preset = engine.getPreset(url, def, control);
                                     return (
                                         <Knob key={control} label={control} size={64} min={min} max={max}
                                               value={value != null ? value : null}
-                                              text={value != null ? this.formatValue(value) : "\u2014"}
-                                              title={value != null ? undefined : "Not turned: plays as the track was written"}
+                                              {...this.presetProps(value, preset, min, max)}
                                               onChange={(to) => this.setControl(def, control, to)}
                                               onReset={() => this.clearControl(def, control)}/>
                                     );
@@ -1036,9 +1036,22 @@ class Instrument extends React.Component {
         return shift.unit === "semitones" ? `${text} st` : text;
     }
 
+    // What a sound's dial shows: its value once turned, and until then where the track was made with it, which
+    // is also where a turn starts from. A track made with a value beyond the dial's range has a dial that
+    // reaches it, so that a small turn is a small change. Where the track's value is not known the dial shows
+    // none and rests in the middle.
+    presetProps(value, preset, min, max) {
+        if (preset == null) {
+            return value != null ? {text: this.formatValue(value)} : {text: "\u2014", title: "Not turned: plays as the track was written"};
+        }
+        const range = {min: Math.min(min, preset), max: Math.max(max, preset), rest: preset};
+        if (value != null) return {...range, text: this.formatValue(value)};
+        return {...range, text: this.formatValue(preset), title: "As the track was written"};
+    }
+
     formatValue(value) {
         const size = Math.abs(value);
-        return size >= 1000 ? value.toFixed(0) : size >= 100 ? value.toFixed(0) : size >= 10 ? value.toFixed(1) : value.toFixed(2);
+        return size >= 1000 ? value.toFixed(0) : size >= 100 ? value.toFixed(0) : size >= 10 ? value.toFixed(1) : size >= 0.1 || size === 0 ? value.toFixed(2) : value.toFixed(3);
     }
 
     drawFrame() {

@@ -166,7 +166,9 @@ class PagePlayer extends React.Component {
                             Powered by {window.SITE.player.name}, free software under the <a
                             href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank"
                             rel="noopener noreferrer" title="GNU Affero General Public License, version 3 or later">GNU AGPL</a> &middot; <a
-                            href="/source" title={`Download the source code of ${window.SITE.player.name} ${window.SITE.player.version}`}>source code</a>
+                            {...(window.SITE.player.source === "/source"
+                                ? {href: "/source", title: `Download the source code of ${window.SITE.player.name} ${window.SITE.player.version}`}
+                                : {href: window.SITE.player.source, target: "_blank", rel: "noopener noreferrer", title: `The source code of ${window.SITE.player.name}`})}>source code</a>
                         </div>
                     </div>
                     <div className="middle-controls noselect">

@@ -9,8 +9,10 @@ Left alone a track plays through its sections as it was arranged. A listener can
 turn dials that change the sound while it plays.
 
 Playnode is free software under the GNU Affero General Public License, version 3 or later (see `LICENSE`).
-A site that runs it must offer this source code to the people who use it, and does so itself at `/source`:
-that download is put together from the running files.
+A site that runs it must offer the source code of what it runs to the people who use it. Every page has a
+"source code" link for that. It goes to this repository, which is right for a site that runs Playnode as it is
+published. A site that runs changed code sets `SOURCE_URL` to where that code is published, or to `/source`,
+a download that the site puts together from the files it runs from.
 
 The music a site plays, its theme and its name are not part of Playnode. They are kept in the site's database,
 outside this source code, and their owners decide their terms.

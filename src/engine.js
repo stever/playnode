@@ -209,6 +209,45 @@ function synthDefaults(buffer) {
     }
 }
 
+async function readPresets(piece, files) {
+    // Where each of a track's dials stands as the track was made: {synth: {control: value}}. It is the value
+    // the track's notes give the control, where they give one (the one most of them give), or else the
+    // synth's own, read from its compiled file. A dial shows it, and is turned from it.
+    const presets = {};
+    await Promise.all(piece.own.controls.map(async ([def, , sliders]) => {
+        if (!sliders || sliders.length === 0) return;
+        let own = {};
+        try {
+            const response = await fetch(`${files}synthdefs/${def}.scsyndef`);
+            if (response.ok) own = synthDefaults(await response.arrayBuffer());
+        } catch (error) {
+            // The dials of this sound show no value until they are turned.
+        }
+
+        const given = {}; // Control to how many notes give it each value.
+        for (const section of piece.sections) {
+            for (const event of section.events.concat(section.lateEvents)) {
+                for (const message of event.messages) {
+                    if (message.type !== "new" || message.def !== def) continue;
+                    for (const [control] of sliders) {
+                        const value = message.args[control];
+                        if (typeof value !== "number") continue;
+                        const counts = given[control] = given[control] || new Map();
+                        counts.set(value, (counts.get(value) || 0) + 1);
+                    }
+                }
+            }
+        }
+
+        const values = presets[def] = {};
+        for (const [control] of sliders) {
+            if (given[control]) values[control] = [...given[control]].sort((a, b) => b[1] - a[1])[0][0];
+            else if (typeof own[control] === "number" && isFinite(own[control])) values[control] = own[control];
+        }
+    }));
+    piece.presets = presets;
+}
+
 function readPiece(url, bundle) {
     const barLength = 240 / bundle.bpm;
     let offset = 0;
@@ -532,7 +571,9 @@ class Engine {
             shared.fetching[url] = (async () => {
                 const response = await fetch(url + "bundle.json", {cache: "no-cache"});
                 if (!response.ok) throw new Error(`Unable to load ${url}bundle.json`);
-                this.pieces[url] = readPiece(url, await response.json());
+                const piece = readPiece(url, await response.json());
+                await readPresets(piece, url);
+                this.pieces[url] = piece;
                 fitPiece(this.pieces[url], shared.sounds[url]);
             })().finally(() => delete shared.fetching[url]);
         }
@@ -548,7 +589,9 @@ class Engine {
             shared.fetching[name] = (async () => {
                 const response = await fetch(url + "bundle.json", {cache: "no-cache"});
                 if (!response.ok) throw new Error(`Unable to load ${url}bundle.json`);
-                this.pieces[name] = {...readPiece(name, await response.json()), files: url};
+                const piece = {...readPiece(name, await response.json()), files: url};
+                await readPresets(piece, url);
+                this.pieces[name] = piece;
                 fitPiece(this.pieces[name], shared.sounds[name]);
             })().finally(() => delete shared.fetching[name]);
         }
@@ -1393,6 +1436,15 @@ class Engine {
 
     getControl(url, def, control) {
         return ((this.controlValues[url] || {})[def] || {})[control];
+    }
+
+    getPreset(url, def, control) {
+        // Where a dial stands as the track was made, if that is known. A sound added from another track is
+        // known once it has been loaded to play.
+        const value = (((this.pieces[url] || {}).presets || {})[def] || {})[control];
+        if (value != null) return value;
+        const own = (this.defaults || {})[def];
+        return own && typeof own[control] === "number" ? own[control] : null;
     }
 
     setControl(url, def, control, value) {

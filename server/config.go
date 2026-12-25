@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html/template"
 	"net/mail"
 	"os"
@@ -16,6 +17,9 @@ import (
 // The player's own name. A site gives itself a name in its settings.
 const playerName = "Playnode"
 
+// playerSource is where the player's source code is published.
+const playerSource = "https://github.com/stever/playnode"
+
 type config struct {
 	listen    string // The address to listen on.
 	database  string // The PostgreSQL connection string.
@@ -23,6 +27,7 @@ type config struct {
 	version   string // The player's version, from package.json.
 
 	siteURL string       // The site's address as its visitors know it, with no slash at its end: login links start with it.
+	source  string       // Where the page's "source code" link goes: the player's repository, or /source here.
 	signup  bool         // Whether an address with no user gets one by logging in.
 	mail    mailSettings // How login links are sent (see links.go).
 }
@@ -87,6 +92,14 @@ func readConfig() (config, error) {
 	}
 
 	cfg.siteURL = strings.TrimRight(os.Getenv("SITE_URL"), "/")
+
+	// The licence asks that the source code of what runs here is offered to the site's visitors. A site that
+	// runs the player as it is published points at its repository. One that runs code of its own points at
+	// where that is published, or at /source, which is this site handing out the code it runs from.
+	cfg.source = env("SOURCE_URL", playerSource)
+	if !strings.HasPrefix(cfg.source, "https://") && !strings.HasPrefix(cfg.source, "http://") && cfg.source != "/source" {
+		return cfg, fmt.Errorf("SOURCE_URL is an address that starts with https://, or /source: not %q", cfg.source)
+	}
 	if cfg.siteURL == "" {
 		// As it is reached on this machine.
 		cfg.siteURL = "http://" + strings.Replace(cfg.listen, "0.0.0.0", "127.0.0.1", 1)

@@ -37,7 +37,7 @@ func (a *app) page(w http.ResponseWriter, r *http.Request, name string, status i
 		"theme":    site.Theme,
 		"themeCss": site.ThemeCSS,
 		"signup":   a.cfg.signup, // Whether logging in with a new address makes an account.
-		"player":   map[string]string{"name": playerName, "version": a.cfg.version},
+		"player":   map[string]string{"name": playerName, "version": a.cfg.version, "source": a.cfg.source},
 	}))
 	var out bytes.Buffer
 	must(a.pages.ExecuteTemplate(&out, name, map[string]any{"Site": site, "PageData": template.JS(data)}))

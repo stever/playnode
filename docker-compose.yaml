@@ -33,6 +33,7 @@ services:
       LISTEN: 0.0.0.0:80
       SITE_URL: ${SITE_URL:-}
       SIGNUP: ${SIGNUP:-open}
+      SOURCE_URL: ${SOURCE_URL:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
