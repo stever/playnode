@@ -7,6 +7,7 @@ import Button from "@material-ui/core/Button";
 import {getUserInfo, logout, openLogin} from "../redux/actions/identity";
 import {watch} from "../unsaved";
 import ContentContainer from "./ContentContainer";
+import TwoStep from "./TwoStep";
 
 // The colours of a theme that say most about it, shown as a row of patches.
 const PATCHES = ["page", "panel-solid", "text", "accent", "button"];
@@ -218,6 +219,9 @@ class Account extends React.Component {
                         </div>
                     </div>
                     }
+                    <div className="cards">
+                        <TwoStep authToken={authToken}/>
+                    </div>
                     </div>
                     {/* How the site looks to them, where the site offers a choice. */}
                     {themeCard && <div className="account-column">{themeCard}</div>}

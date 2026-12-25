@@ -147,19 +147,19 @@ func (a *auth) hasUser(ctx context.Context, email string) (enabled, exists bool,
 	return enabled, err == nil, err
 }
 
-// followLink uses a link up and answers a new login's token for its address, making the user if there is
-// none and the site takes new users. errNoSuchLink: it was never given, has been used, or is too old.
-func (a *auth) followLink(ctx context.Context, token string, takeNew bool) (string, error) {
+// followLink uses a link up and answers a new login for its address (or a challenge, where its user has a
+// second step: see otp.go), making the user if there is none and the site takes new users. errNoSuchLink: it was never given, has been used, or is too old.
+func (a *auth) followLink(ctx context.Context, token string, takeNew bool) (loginAnswer, error) {
 	stamp := time.Now().Unix()
 	var email string
 	// One statement, so that of two who follow the same link at once only one gets in.
 	err := a.db.QueryRow(ctx, `update login_links set used = $2 where token_hash = $1 and used is null and expires > $2 returning email`,
 		tokenHash(token), stamp).Scan(&email)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", errNoSuchLink
+		return loginAnswer{}, errNoSuchLink
 	}
 	if err != nil {
-		return "", err
+		return loginAnswer{}, err
 	}
 
 	var id int64
@@ -167,7 +167,7 @@ func (a *auth) followLink(ctx context.Context, token string, takeNew bool) (stri
 	err = a.db.QueryRow(ctx, `select id, enabled from users where lower(username) = $1 order by id limit 1`, email).Scan(&id, &enabled)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if !takeNew {
-			return "", errNoSuchLink
+			return loginAnswer{}, errNoSuchLink
 		}
 		enabled = true
 		err = a.db.QueryRow(ctx, `insert into users (username, password, date_created) values ($1, '', $2) returning id`, email, stamp).Scan(&id)
@@ -176,12 +176,12 @@ func (a *auth) followLink(ctx context.Context, token string, takeNew bool) (stri
 		}
 	}
 	if err != nil {
-		return "", err
+		return loginAnswer{}, err
 	}
 	if !enabled {
-		return "", errNoSuchLink
+		return loginAnswer{}, errNoSuchLink
 	}
-	return a.newSession(ctx, id)
+	return a.begin(ctx, id)
 }
 
 // send sends one message of plain text.
@@ -314,7 +314,8 @@ func (a *app) handleLoginEmail(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusAccepted)
 }
 
-// handleLoginVerify takes a link's token and answers a login's token, as logging in with a password does.
+// handleLoginVerify takes a link's token and answers a login's token, as logging in with a password does:
+// or, with 202, a challenge, where the user has a second step.
 func (a *app) handleLoginVerify(w http.ResponseWriter, r *http.Request) {
 	sent, ok := readObject(w, r, 1<<12)
 	if !ok {
@@ -329,13 +330,11 @@ func (a *app) handleLoginVerify(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
-	token, err := a.auth.followLink(r.Context(), given, a.cfg.signup)
+	answer, err := a.auth.followLink(r.Context(), given, a.cfg.signup)
 	if errors.Is(err, errNoSuchLink) {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 	must(err)
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	io.WriteString(w, token)
+	answerLogin(w, answer)
 }

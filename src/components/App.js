@@ -5,6 +5,7 @@ import {connect} from "react-redux";
 import classNames from "classnames";
 import AudioVisualizer from "./AudioVisualizer";
 import Login from "./Login";
+import LoginCode from "./LoginCode";
 import OpenLogin from "./OpenLogin";
 import VerifyLogin from "./VerifyLogin";
 import PagePlayer from "./PagePlayer";
@@ -232,6 +233,7 @@ class App extends React.Component {
                 </div>
                 <PagePlayer/>
                 <Login/>
+                <LoginCode/>
                 <UnsavedGuard/>
                 {/* Checks any remembered login and gets the user info. */}
                 <RequireAuth/>

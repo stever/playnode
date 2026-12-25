@@ -130,8 +130,9 @@ func (a *auth) whoByToken(ctx context.Context, token string) (*user, error) {
 
 var errTooManyTries = errors.New("too many tries")
 
-// login answers a new token for the user with this address and password, or "" if they are not right.
-func (a *auth) login(ctx context.Context, username, password string) (string, error) {
+// login answers a login for the user with this address and password (or a challenge, where they have a
+// second step: see otp.go), or nothing if they are not right.
+func (a *auth) login(ctx context.Context, username, password string) (loginAnswer, error) {
 	key := strings.ToLower(strings.TrimSpace(username))
 	now := time.Now()
 
@@ -149,14 +150,14 @@ func (a *auth) login(ctx context.Context, username, password string) (string, er
 	}
 	a.mu.Unlock()
 	if blocked {
-		return "", errTooManyTries
+		return loginAnswer{}, errTooManyTries
 	}
 
 	var id int64
 	var stored string
 	err := a.db.QueryRow(ctx, `select id, password from users where username = $1 and enabled`, username).Scan(&id, &stored)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", err
+		return loginAnswer{}, err
 	}
 	// Checked even when there is no such user, so that the answer takes as long either way.
 	found := err == nil
@@ -167,10 +168,10 @@ func (a *auth) login(ctx context.Context, username, password string) (string, er
 		a.mu.Lock()
 		a.failed[key] = append(a.failed[key], now)
 		a.mu.Unlock()
-		return "", nil
+		return loginAnswer{}, nil
 	}
 
-	return a.newSession(ctx, id)
+	return a.begin(ctx, id)
 }
 
 // newSession is a new login for a user: its token.

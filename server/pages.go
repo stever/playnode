@@ -297,7 +297,8 @@ func (a *app) handleSource(w http.ResponseWriter, r *http.Request) {
 	w.Write(a.source)
 }
 
-// handleLogin answers a token for {"username", "password"}, which the browser then sends with each request.
+// handleLogin answers a token for {"username", "password"}, which the browser then sends with each request:
+// or, with 202, a challenge, where the user has a second step (see otp.go).
 func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 	sent, ok := readObject(w, r, 1<<12)
 	if !ok {
@@ -305,20 +306,18 @@ func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	username, _ := sent["username"].(string)
 	password, _ := sent["password"].(string)
-	token, err := a.auth.login(r.Context(), username, password)
+	answer, err := a.auth.login(r.Context(), username, password)
 	if errors.Is(err, errTooManyTries) {
 		w.WriteHeader(http.StatusTooManyRequests)
 		return
 	}
 	must(err)
 	// The same answer whether the address or the password was wrong: it is not said which addresses have accounts.
-	if token == "" {
+	if answer == (loginAnswer{}) {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	io.WriteString(w, token)
+	answerLogin(w, answer)
 }
 
 func (a *app) handleLogout(w http.ResponseWriter, r *http.Request) {

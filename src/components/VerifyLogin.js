@@ -5,7 +5,7 @@ import {Redirect} from "react-router-dom";
 import axios from "axios";
 import Button from "@material-ui/core/Button";
 import Spinner from "./Spinner";
-import {openLogin, receivedAuthToken} from "../redux/actions/identity";
+import {needLoginCode, openLogin, receivedAuthToken} from "../redux/actions/identity";
 
 // Tokens that this page has already sent, so that a link is not used twice if this is drawn twice.
 const tried = {};
@@ -21,6 +21,7 @@ class VerifyLogin extends React.Component {
         userInfo: PropTypes.object, // Redux identity state - may be null
         onReceivedAuthToken: PropTypes.func.isRequired, // Redux identity action
         onOpenLogin: PropTypes.func.isRequired, // Redux identity action
+        onNeedLoginCode: PropTypes.func.isRequired, // Redux identity action
     };
 
     state = {
@@ -64,7 +65,12 @@ class VerifyLogin extends React.Component {
         tried[token] = true;
 
         axios.post('/login/verify', {token}).then((response) => {
-            this.props.onReceivedAuthToken(response.data, true);
+            // 202: the link was good, and the user has a second step. A code is asked for, over the front page.
+            if (response.status === 202) {
+                this.props.onNeedLoginCode(response.data.challenge, true);
+            } else {
+                this.props.onReceivedAuthToken(response.data, true);
+            }
             this.setState({done: true});
         }).catch((error) => {
             const status = error.response && error.response.status;
@@ -80,6 +86,7 @@ const mapReduxStateToProps = (state) => ({
 const mapReduxDispatchToProps = (dispatch) => ({
     onReceivedAuthToken: (authToken, remember) => dispatch(receivedAuthToken(authToken, remember)),
     onOpenLogin: () => dispatch(openLogin()),
+    onNeedLoginCode: (challenge, remember) => dispatch(needLoginCode(challenge, remember)),
 });
 
 export default connect(

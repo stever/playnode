@@ -36,6 +36,15 @@ func TestLimiter(t *testing.T) {
 	}
 }
 
+// linkApp is what the handlers of the last linkServer share: for a test to forget what its limits have counted.
+var linkApp *app
+
+func forgetLimits() {
+	linkApp.links.mu.Lock()
+	linkApp.links.hits = nil
+	linkApp.links.mu.Unlock()
+}
+
 // linkServer is a server that keeps the links it would have sent.
 func linkServer(t *testing.T, signup bool) (*httptest.Server, func(email string) string, *pgxpool.Pool) {
 	t.Helper()
@@ -47,6 +56,7 @@ func linkServer(t *testing.T, signup bool) (*httptest.Server, func(email string)
 	handler, closeAll, err := newServerWith(context.Background(),
 		config{database: database, playerDir: "..", version: "test", siteURL: "https://site.example", signup: signup},
 		func(a *app) {
+			linkApp = a
 			a.linkSent = func(email, link string) {
 				mu.Lock()
 				links[email] = link

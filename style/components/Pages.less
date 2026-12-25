@@ -935,6 +935,44 @@
 .page.account {
   max-width: 640px;
 
+  // The second step of logging in: the QR code and key for an authenticator app, and the recovery codes.
+  .two-step {
+    .two-step-qr {
+      display: block;
+      width: 200px;
+      max-width: 100%;
+      height: auto;
+      margin: 12px 0 8px;
+      border-radius: 6px;
+    }
+
+    .two-step-key code,
+    .recovery-codes code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      user-select: all;
+    }
+
+    .two-step-key {
+      margin: 0 0 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .recovery-codes {
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+      gap: 4px 28px;
+      margin: 12px 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .failed {
+      margin: 8px 0 0;
+    }
+  }
+
   // A theme to choose, on the account page: its colours, then its name.
   .theme-choice {
     display: flex;

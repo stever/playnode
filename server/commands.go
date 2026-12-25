@@ -24,6 +24,7 @@ import (
 //	user-add <email address> ["Full Name"]         make a user who logs in by an emailed link, with no password
 //	mail-test <email address>                      send a message, to show that the mail settings work
 //	user-role <email address> <role> [--remove]    give a user a role, or take it away
+//	user-otp-off <email address>                   take a user's second login step away, when they have lost it
 //	publish [--library DIR] [--remove] [track ...] publish tracks of the music-from-code project
 //	presets-import <folder>                        add the visuals' presets that are missing, from a folder
 //	site-export <file>                             write the site's settings to a file
@@ -41,6 +42,7 @@ const usage = `usage: playnode-server                                    serve t
        playnode-server user-add <email> ["Full Name"]
        playnode-server mail-test <email>
        playnode-server user-role <email> publisher|moderator|admin|uploader [--remove]
+       playnode-server user-otp-off <email>
        playnode-server publish [--library DIR] [--remove] [track ...]
        playnode-server presets-import <folder>
        playnode-server site-export <file>
@@ -59,6 +61,7 @@ func runCommand(ctx context.Context, cfg config, name string, args []string) err
 		"user-add":       commandUserAdd,
 		"mail-test":      commandMailTest,
 		"user-role":      commandUserRole,
+		"user-otp-off":   commandUserOtpOff,
 		"publish":        commandPublish,
 		"presets-import": commandPresetsImport,
 		"import-sqlite":  commandImportSqlite,
@@ -231,6 +234,36 @@ func commandUserRole(ctx context.Context, cfg config, db *pgxpool.Pool, args []s
 		fmt.Println(rest[0], "has no roles")
 	} else {
 		fmt.Println(rest[0], "has the roles:", strings.Join(roles, ", "))
+	}
+	return nil
+}
+
+// user-otp-off takes a user's second login step away (see otp.go): for someone who has lost both their
+// authenticator app and their recovery codes, and has shown whoever runs the site that the account is
+// theirs. They log in by their link or password alone from then on, and may set a new one up.
+func commandUserOtpOff(ctx context.Context, cfg config, db *pgxpool.Pool, args []string) error {
+	if len(args) != 1 {
+		return errors.New(usage)
+	}
+	var id int64
+	var on bool
+	err := db.QueryRow(ctx,
+		`select id, exists (select 1 from user_otp where user_id = users.id and enabled is not null)
+		 from users where lower(username) = lower($1) order by id limit 1`, args[0]).Scan(&id, &on)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("There is no user %s.", args[0])
+	}
+	if err != nil {
+		return err
+	}
+	if !on {
+		fmt.Println(args[0], "has no second login step")
+	}
+	if err := newAuth(db).otpOff(ctx, id); err != nil {
+		return err
+	}
+	if on {
+		fmt.Println(args[0], "now logs in without a code")
 	}
 	return nil
 }

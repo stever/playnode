@@ -5,7 +5,8 @@ export const initialState = {
     authToken: window.localStorage.auth,
     authError: null,
     userInfo: null,
-    loginOpen: false
+    loginOpen: false,
+    loginCode: null, // {challenge, remember} while a code from the user's app is being asked for.
 };
 
 function receivedAuthToken(state, action) {
@@ -13,7 +14,7 @@ function receivedAuthToken(state, action) {
         window.localStorage.auth = action.authToken;
     }
 
-    return {...state, authToken: action.authToken, authError: null, loginOpen: false};
+    return {...state, authToken: action.authToken, authError: null, loginOpen: false, loginCode: null};
 }
 
 function loginFailed(state, action) {
@@ -33,11 +34,19 @@ function loggedOut(state, action) {
 }
 
 function openLogin(state, action) {
-    return {...state, authError: null, loginOpen: true};
+    return {...state, authError: null, loginOpen: true, loginCode: null};
 }
 
 function closeLogin(state, action) {
     return {...state, loginOpen: false};
+}
+
+function needLoginCode(state, action) {
+    return {...state, authError: null, loginOpen: false, loginCode: {challenge: action.challenge, remember: action.remember}};
+}
+
+function cancelLoginCode(state, action) {
+    return {...state, loginCode: null};
 }
 
 const actionsMap = {
@@ -47,6 +56,8 @@ const actionsMap = {
     [actionTypes.loggedOut]: loggedOut,
     [actionTypes.openLogin]: openLogin,
     [actionTypes.closeLogin]: closeLogin,
+    [actionTypes.needLoginCode]: needLoginCode,
+    [actionTypes.cancelLoginCode]: cancelLoginCode,
 };
 
 export default function reducer(state = initialState, action) {

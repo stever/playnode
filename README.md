@@ -227,6 +227,23 @@ A user may also have a password, which the login form takes under "Use a passwor
 server/playnode-server user-password user@example.com
 ```
 
+### A second step
+
+A user can add a second step to their login on their account page: a code from an authenticator app (TOTP, as
+RFC 6238 gives it: any such app reads it). They scan a QR code or type a key into the app, and give a first
+code to turn it on. From then on a link or a password answers a challenge in place of a login, and the login
+is given for the challenge and a code. A code is taken once. Turning it on shows ten recovery codes, once: each
+stands in for the app one time. Turning it off takes a code too.
+
+Five codes may be tried for a user in a quarter of an hour, and the count is kept in the database. The key
+that the codes are made from has to be kept as it is (in `user_otp`), so a backup holds it; recovery codes and
+challenges are kept only as hashes. For someone who has lost both the app and the recovery codes, and has
+shown you that the account is theirs:
+
+```bash
+server/playnode-server user-otp-off user@example.com
+```
+
 ## Configuration and logging
 
 Settings are read from the environment or from `.env` (see `.env.example`). The server writes its log to

@@ -8,6 +8,8 @@ export const actionTypes = {
     loggedOut: 'identity/loggedOut',
     openLogin: 'identity/openLogin',
     closeLogin: 'identity/closeLogin',
+    needLoginCode: 'identity/needLoginCode',
+    cancelLoginCode: 'identity/cancelLoginCode',
 };
 
 export const attemptLogin = (username, password, remember) => ({
@@ -49,4 +51,15 @@ export const openLogin = () => ({
 
 export const closeLogin = () => ({
     type: actionTypes.closeLogin
+});
+
+// The first step of logging in was passed by a user who has a second: a code from their app is wanted, to
+// be sent with this challenge (see LoginCode).
+export const needLoginCode = (challenge, remember) => ({
+    type: actionTypes.needLoginCode,
+    challenge, remember
+});
+
+export const cancelLoginCode = () => ({
+    type: actionTypes.cancelLoginCode
 });

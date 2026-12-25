@@ -4,6 +4,7 @@ import {
     actionTypes,
     receivedAuthToken,
     loginFailed,
+    needLoginCode,
     receivedUserInfo,
     loggedOut
 } from "../actions/identity";
@@ -28,7 +29,12 @@ function* handleAttemptLoginAction(action) {
             password: action.password
         });
 
-        yield put(receivedAuthToken(response.data, action.remember));
+        // 202: the password was right, and the user has a second step. A code is asked for.
+        if (response.status === 202) {
+            yield put(needLoginCode(response.data.challenge, action.remember));
+        } else {
+            yield put(receivedAuthToken(response.data, action.remember));
+        }
 
     } catch (error) {
         yield put(loginFailed(error));
