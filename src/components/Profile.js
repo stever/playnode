@@ -115,7 +115,7 @@ class Profile extends React.Component {
                                     </span>
                                     }
                                     {profile.canFollow &&
-                                    <Button className="follow" variant={profile.followed ? "outlined" : "contained"} color="primary"
+                                    <Button className="follow needs-login" variant={profile.followed ? "outlined" : "contained"} color="primary"
                                             onClick={() => this.follow(!profile.followed)}>
                                         {profile.followed ? "Following" : "Follow"}
                                     </Button>

@@ -20,7 +20,7 @@ export default class StarButton extends React.Component {
         const title = on ? "Take out of your favourites" : "Add to your favourites";
 
         return (
-            <button type="button" className={`favourite-button ${on ? "favourite" : ""}`}
+            <button type="button" className={`favourite-button needs-login ${on ? "favourite" : ""}`}
                     title={title} aria-label={title} aria-pressed={on}
                     onClick={(e) => { e.stopPropagation(); starred.toggle(this.props.kind, this.props.id); }}>
                 <Icon style={{width: this.props.size, height: this.props.size, display: "block"}}/>

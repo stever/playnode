@@ -273,3 +273,10 @@ img {
     animation: page-fade 220ms ease-out;
   }
 }
+
+// A site that makes no new accounts offers no login to a visitor: what is only of use with an account (the
+// account icon in the player's bar, stars, following, making a remix) is not shown to someone who is not
+// logged in. The page is marked by index.js. The site's own people log in at /login.
+:root.no-login .needs-login {
+  display: none !important;
+}

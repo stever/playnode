@@ -117,7 +117,7 @@ class Settings extends React.Component {
                        tabIndex={-1}
                        ref={this.ref}>
                     <div className={classes.options}>
-                        <ButtonGroup size="small" aria-label="Presets to use" className={classes.choice}>
+                        <ButtonGroup size="small" aria-label="Presets to use" className={`${classes.choice} needs-login`}>
                             <Button variant={favouritesOnly ? "outlined" : "contained"}
                                     color={favouritesOnly ? "default" : "primary"}
                                     aria-pressed={!favouritesOnly}

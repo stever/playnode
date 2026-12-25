@@ -93,6 +93,13 @@ class Themed extends React.Component {
     }
 }
 
+// A site that makes no new accounts offers no login to a visitor: the page is marked while nobody is logged
+// in, and what needs an account is then not shown (see .needs-login in style/bundle.less).
+const markLogin = () => document.documentElement.classList.toggle(
+    "no-login", !window.SITE.signup && !store.getState().identity.authToken);
+markLogin();
+store.subscribe(markLogin);
+
 ReactDOM.render(
     <ReduxProvider store={store}>
         <Themed>

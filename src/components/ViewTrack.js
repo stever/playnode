@@ -96,7 +96,7 @@ class ViewTrack extends React.Component {
                 {/* On the header: the track's name, and what it was made from. */}
                 <TrackHeader trackDetails={trackDetails}/>
                 <div className="site-header-actions noselect">
-                    <div className={classNames("icon-button", {barred: !licence.canRemix})} role="button" tabIndex={0}
+                    <div className={classNames("icon-button", "needs-login", {barred: !licence.canRemix})} role="button" tabIndex={0}
                          title={licence.canRemix
                              ? "Save this as a remix of your own: a new track, with everything as you have it now"
                              : `${trackDetails.title} is shared under a licence that does not allow remixes of it (${licence.name})`}

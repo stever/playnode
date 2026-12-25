@@ -89,7 +89,7 @@ class Login extends React.Component {
                             {!withPassword &&
                             <Typography className={classes.words} variant="body2">
                                 We will email you a link that logs you in. There is no password to remember.
-                                {window.SITE.signup && " If you are new here, the link also makes your account."}
+                                {window.SITE.signup ? " If you are new here, the link also makes your account." : " New accounts are not being made here at present."}
                             </Typography>}
                             <Button
                                 type="submit"

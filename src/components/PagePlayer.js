@@ -249,7 +249,7 @@ class PagePlayer extends React.Component {
                             </span>
                             }
                             {!this.props.authToken &&
-                            <span title="Log in">
+                            <span title="Log in" className="needs-login">
                                 <AccountCircleIcon
                                     style={{width: "28px", height: "28px"}}
                                     onClick={() => this.props.onOpenLogin()}

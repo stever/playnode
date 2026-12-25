@@ -26,7 +26,7 @@ class FavouriteButton extends React.Component {
         const title = isFavourite ? "Remove from favourites" : "Add to favourites";
         return (
             <button type="button"
-                    className={`favourite-button ${isFavourite ? 'favourite' : ''}`}
+                    className={`favourite-button needs-login ${isFavourite ? 'favourite' : ''}`}
                     title={title}
                     aria-label={title}
                     aria-pressed={isFavourite}
