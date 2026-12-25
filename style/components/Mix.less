@@ -1,0 +1,576 @@
+@solid-clear: ~"color-mix(in srgb, var(--panel-solid) 88%, transparent)";
+
+// The mixing desk: deck A at the left, deck B at the right, the crossfader under them.
+
+// It is a panel that slides out of the player bar, over whatever page is open, and back into it.
+// The slot is the space it slides in, which ends at the bar's top edge: what is below that is not seen, so
+// the panel seems to come out of the bar.
+.mix-slot {
+  position: fixed;
+  left: 50vw; // Of the whole window, scrollbar included, so that it stays put when the scrollbar comes or goes.
+  bottom: var(--player-height); // The height of the player bar.
+  z-index: 4;
+  transform: translateX(-50%);
+  width: min(1080px, 100vw - 24px);
+  height: calc(100vh - 100px);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  pointer-events: none; // Only the panel takes the mouse, not the empty space above it.
+
+  .mix-panel {
+    transform: translateY(100%);
+    transition: transform 280ms cubic-bezier(0.2, 0.7, 0.2, 1); // As long as MIXER_SLIDE_MS in PagePlayer.js.
+  }
+
+  &.open .mix-panel {
+    transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mix-panel {
+      transition: none;
+    }
+  }
+}
+
+.mix-panel {
+  position: relative;
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 28px 16px 16px 16px; // The top as the sides, where the contents have 12px of their own.
+  // Like the panels of a track's page it has no edge. It is nearly solid, because it lies over pages of
+  // words as well as over the visuals.
+  background-color: ~"color-mix(in srgb, var(--panel-solid) 96%, transparent)";
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+
+  .mix-close {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    color: var(--icon);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text-strong);
+    }
+  }
+}
+
+.page.mix {
+  max-width: none;
+  margin: 0 12px;
+
+  .mix-project {
+    float: right;
+    font-family: var(--font);
+    font-weight: 400;
+    font-size: 12px;
+  }
+
+  .mix-desk {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .mix-deck {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 16px 14px 16px;
+    background-color: @solid-clear;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-panel);
+
+    h2 {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+
+    // The icon beside the word, not above it.
+    .MuiButton-label {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+    }
+
+    .MuiButton-startIcon {
+      display: flex;
+    }
+  }
+
+  .mix-track {
+    box-sizing: border-box;
+    height: 44px;
+    width: 100%;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 20px;
+    color: var(--text-strong);
+    background-color: var(--raised);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+  }
+
+  .mix-title {
+    box-sizing: border-box;
+    height: 44px; // As tall as the list of tracks that a free deck shows, so that nothing moves.
+    line-height: 26px;
+  }
+
+  // The current deck is picked out by its edge.
+  .mix-deck.live {
+    border-color: var(--accent);
+  }
+
+  .mix-role {
+    margin-left: 8px;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    color: var(--accent);
+  }
+
+  .mix-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  // The punch pads of each deck, under it: two rows of four.
+  .mix-pads {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .mix-pads-gap {
+    flex: 0 0 190px; // As wide as the middle column.
+  }
+
+  .mix-pads-card {
+    flex: 1 1 0;
+    min-width: 0;
+
+    .pads {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    // A deck that is not playing has nothing for its pads to work on.
+    &.idle .pads {
+      opacity: 0.4;
+    }
+  }
+
+  // The top of a deck: its track, or the crate. One height for both, so that the mixer keeps its size.
+  .mix-top {
+    height: 136px;
+    overflow: hidden;
+  }
+
+  .mix-controls .MuiButton-root + .MuiButton-root {
+    margin-left: 8px;
+    margin-right: auto;
+  }
+
+  // The crate on the free deck: what may come next, with the one that will picked out.
+  // Above it, what narrows and orders it.
+  .mix-crate-find {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 4px;
+
+    input,
+    select {
+      box-sizing: border-box;
+      height: 24px;
+      padding: 0 6px;
+      font: inherit;
+      font-size: 13px;
+      color: var(--text-strong);
+      background-color: var(--raised);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+    }
+
+    input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .choice {
+      flex: none;
+      height: 24px;
+    }
+  }
+
+  .mix-crate-none {
+    padding: 6px 8px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .mix-crate-bpm {
+    flex: none;
+    width: 30px;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .mix-crate {
+    box-sizing: border-box;
+    height: 84px;
+    overflow-y: auto;
+    background-color: var(--raised);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+  }
+
+  .mix-crate-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 27px;
+    padding: 0 8px;
+    font-size: 15px;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+
+    &:hover {
+      color: var(--text-strong);
+    }
+
+    // The one that comes next: picked out by a bar at its edge and a tint, so that its star keeps its
+    // colour and still reads as starred.
+    &.next {
+      color: var(--text-strong);
+      background-color: ~"color-mix(in srgb, var(--accent) 16%, transparent)";
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    // The track that is playing now.
+    &.on-air:not(.next) {
+      color: var(--accent);
+    }
+  }
+
+  .mix-crate-title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .mix-crate-by {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .mix-crate-note {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // The section a deck is on, or will start on, on a row of its own.
+  .mix-section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--text-dim);
+
+    > span {
+      flex: none;
+      width: 62px; // As wide for "Section" as for "Starts on", so the list does not move.
+    }
+
+    .choice {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 14px;
+    }
+  }
+
+  .mix-where {
+    margin: 8px 0;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .mix-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+  }
+
+  // Only the decks are panels. The middle column, the crossfader and the pads sit on the mixer's own panel,
+  // with the crossfader's buttons and the pads in line with the edges of the decks.
+  .mix-middle {
+    flex: 0 0 190px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .mix-lock {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .mix-auto {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
+    select {
+      padding: 4px 6px;
+      font: inherit;
+      font-size: 13px;
+      color: var(--text-strong);
+      background-color: var(--raised);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+    }
+  }
+
+  // The desk's tempo: a dial with its reading beside it, as wide whatever the reading.
+  .mix-tempo {
+    .knob.small {
+      gap: 10px;
+
+      .knob-words {
+        width: 84px;
+        text-align: left;
+      }
+
+      .knob-label {
+        font-family: var(--font-label);
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+
+      .knob-text {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        white-space: nowrap;
+        color: var(--text-strong);
+      }
+    }
+  }
+
+  .mix-auto-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  // Recording a mix, and playing the last one back. The button and the line under it keep their sizes.
+  .mix-record {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+
+    .MuiButton-root {
+      min-width: 130px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recording {
+      color: var(--text-strong);
+      border-color: var(--text-strong);
+    }
+  }
+
+  .mix-kept {
+    min-height: 16px;
+    font-size: 12px;
+    white-space: nowrap;
+
+    a {
+      margin-left: 8px;
+      cursor: pointer;
+    }
+  }
+
+  .mix-status {
+    min-height: 32px; // Room for two lines whether or not there is anything to say.
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  .mix-lowcut {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .mix-lamp {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+
+    &.on {
+      color: var(--accent);
+    }
+  }
+
+  // A deck's own fader and meter, between the deck and the middle. What is in it is laid over it, so that it
+  // is as tall as the decks without adding to their height.
+  .mix-strip {
+    flex: 0 0 52px;
+    position: relative;
+  }
+
+  .mix-strip-in {
+    position: absolute;
+    inset: 6px 0;
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  // The fader is nearer the middle of the desk, the meter nearer its deck.
+  .mix-strip-b .mix-strip-in {
+    flex-direction: row-reverse;
+  }
+
+  .mix-volume {
+    flex: none;
+    display: flex;
+    padding: 8px 0;
+
+    .MuiSlider-root {
+      height: auto;
+    }
+  }
+
+  // A column of lamps, the lowest at the bottom.
+  .mix-meter {
+    flex: 0 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    > div {
+      flex: 1 1 0;
+      min-height: 0;
+      border-radius: 2px;
+    }
+  }
+
+  // A lamp: dim in its own colour until it is lit.
+  .mix-lamp-green,
+  .mix-lamp-amber,
+  .mix-lamp-red {
+    opacity: 0.2;
+
+    &.on {
+      opacity: 1;
+    }
+  }
+
+  .mix-lamp-green {
+    background-color: #3ecf6e;
+
+    &.on {
+      box-shadow: 0 0 5px rgba(62, 207, 110, 0.6);
+    }
+  }
+
+  .mix-lamp-amber {
+    background-color: #f5b83d;
+
+    &.on {
+      box-shadow: 0 0 5px rgba(245, 184, 61, 0.6);
+    }
+  }
+
+  .mix-lamp-red {
+    background-color: #e5484d;
+
+    &.on {
+      box-shadow: 0 0 5px rgba(229, 72, 77, 0.7);
+    }
+  }
+
+  // What the limiter is taking off: a word and a row of lamps.
+  .mix-limiter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .mix-limiter-lamps {
+    display: flex;
+    gap: 3px;
+
+    > div {
+      width: 14px;
+      height: 8px;
+      border-radius: 2px;
+    }
+  }
+
+  .mix-fader {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 12px;
+  }
+
+  // The ends of the crossfader are buttons: held, that deck is heard alone.
+  .mix-end {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-strong);
+    box-sizing: border-box;
+    background-color: var(--raised);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-panel);
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+
+    &.held {
+      color: var(--page);
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+  }
+}

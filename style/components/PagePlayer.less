@@ -1,0 +1,228 @@
+// The player bar's height: taller while it has the seek strip (set by PagePlayer.js).
+:root {
+  --player-height: 40px;
+}
+
+.page-player {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100vw;
+  box-sizing: border-box;
+  height: var(--player-height); // The seek strip, when there is a track to show, then the controls.
+  text-align: center;
+  background-color: var(--bar);
+  border-top: 1px solid var(--rule);
+  white-space: nowrap;
+
+  a {
+    color: var(--text);
+  }
+
+  .inactive {
+    color: var(--inactive);
+  }
+
+  .icon-button:not(.inactive) {
+    cursor: pointer;
+  }
+
+  // The mixer's button is greyed, with the letter of the current deck lit. Its outline is brighter while
+  // the mixer is open.
+  .mixer-toggle svg {
+    color: var(--text-dim);
+
+    text {
+      fill: var(--inactive);
+    }
+
+    // A brighter grey, not the accent colour: the bar keeps to greys beside the visuals.
+    .live {
+      fill: var(--text-strong);
+    }
+  }
+
+  .mixer-toggle.open svg {
+    color: var(--text);
+  }
+
+  .icon-button:not(.inactive) svg:hover {
+    color: var(--text-strong);
+  }
+
+  // The whole track from end to end, drawn from its notes: taller where more is played. A press goes there.
+  .seek-bar {
+    display: block;
+    position: relative;
+    height: 24px;
+    border-bottom: 1px solid var(--rule);
+    box-sizing: border-box;
+    touch-action: none;
+
+    &.can-seek {
+      cursor: pointer;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    // The time and section under the pointer.
+    .seek-label {
+      position: absolute;
+      bottom: 28px;
+      transform: translateX(-50%);
+      padding: 2px 8px;
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+      background-color: var(--bar);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 18px;
+      pointer-events: none;
+      z-index: 6;
+    }
+  }
+
+  .block {
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .dashed-border {
+    //border-width: 1px 0;
+    //border-style: dashed;
+  }
+
+  .yellow-border {
+    .dashed-border;
+    border-color: yellow;
+  }
+
+  .orange-border {
+    .dashed-border;
+    border-color: orange;
+  }
+
+  .left-controls,
+  .middle-controls,
+  .right-controls {
+    .block;
+    .yellow-border;
+    overflow: hidden;
+  }
+
+  .left-controls,
+  .right-controls {
+    width: calc(50vw - 120px);
+  }
+
+  .left-controls {
+    .track-title {
+      display: block;
+      width: calc(50vw - 125px);
+      height: 20px;
+      line-height: 20px;
+      margin-top: 3px;
+    }
+
+    // The offer of the player's source code, in small text under the track's name.
+    .player-source {
+      display: block;
+      width: calc(50vw - 125px);
+      height: 13px;
+      line-height: 13px;
+      font-size: 7.5pt;
+      color: var(--text-dim);
+      text-align: left;
+      // A little in from the window's left edge and up from its bottom edge.
+      position: relative;
+      top: -2px;
+      margin-left: -1px;
+      box-sizing: border-box;
+
+      a {
+        color: var(--text-dim);
+        text-decoration: underline;
+      }
+
+      a:hover {
+        color: var(--text);
+      }
+    }
+  }
+
+  .middle-controls {
+    width: 232px;
+
+    .mixer-balance {
+      .block;
+      width: 50px;
+    }
+
+
+    .icon-button {
+      .block;
+      .orange-border;
+    }
+  }
+
+  .right-controls {
+    .track-time {
+      .block;
+      .orange-border;
+      width: 150px;
+      font-family: var(--font-mono);
+      font-size: 13pt;
+    }
+
+    .stretch {
+      .block;
+      .orange-border;
+      width: calc(50vw - 391px); // NOTE: Change this if adding more buttons to the right.
+    }
+
+    .preset-controls {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      box-sizing: border-box;
+      padding: 0 16px;
+      height: 28px;
+
+      .preset-name {
+        min-width: 0;
+        margin-right: 10px;
+      }
+
+      .favourite-button {
+        flex-shrink: 0;
+        margin-right: 8px;
+      }
+
+      .icon-button {
+        flex-shrink: 0;
+      }
+    }
+
+    // Not enough room for the name and buttons.
+    @media (max-width: 900px) {
+      .preset-controls * {
+        display: none;
+      }
+    }
+
+    .icon-button {
+      .block;
+      .orange-border;
+    }
+
+    .pad {
+      .block;
+      .orange-border;
+      width: 12px;
+    }
+  }
+}

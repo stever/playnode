@@ -1,0 +1,67 @@
+@raised-clear: ~"color-mix(in srgb, var(--raised) 88%, transparent)";
+
+// The punch pads: held for an effect on the whole mix.
+.pads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 6px;
+
+  .pad {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 46px;
+    color: var(--text);
+    background-color: @raised-clear;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-panel);
+    cursor: pointer;
+    touch-action: none;
+
+    &:hover {
+      border-color: var(--text-dim);
+    }
+
+    .pad-label {
+      font-family: var(--font-mono);
+      font-size: 11pt;
+      line-height: 1.1;
+    }
+
+    .pad-detail {
+      font-family: var(--font-mono);
+      font-size: 9pt;
+      line-height: 1.1;
+      color: var(--text-dim);
+    }
+
+    // The key that holds it.
+    .pad-key {
+      position: absolute;
+      left: 6px;
+      top: 2px;
+      font-family: var(--font-label);
+      font-size: 7pt;
+      color: var(--text-dim);
+    }
+
+    // Held.
+    &.down {
+      color: var(--panel-solid);
+      background-color: var(--accent);
+      border-color: var(--accent);
+
+      .pad-detail,
+      .pad-key {
+        color: var(--panel-solid);
+      }
+    }
+
+    // Kept on with shift: marked even between presses.
+    &.kept {
+      box-shadow: 0 0 8px var(--accent);
+    }
+  }
+}

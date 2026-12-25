@@ -1,0 +1,203 @@
+# Playnode
+
+Website: [playnode.net](https://playnode.net)
+
+A web application that plays music in the page instead of playing back recordings. A track is a set of compiled
+SuperCollider synths and the notes of each of its sections. The page plays them through
+[SuperSonic](https://github.com/samaaron/supersonic), which is SuperCollider's scsynth compiled to WebAssembly.
+Left alone a track plays through its sections as it was arranged. A listener can choose a section, loop it, and
+turn dials that change the sound while it plays.
+
+Playnode is free software under the GNU Affero General Public License, version 3 or later (see `LICENSE`).
+A site that runs it must offer this source code to the people who use it, and does so itself at `/source`:
+that download is put together from the running files.
+
+The music a site plays, its theme and its name are not part of Playnode. They are kept in the site's database,
+outside this source code, and their owners decide their terms.
+
+"Playnode" is a registered trade mark. The licence covers the code, not the name: a changed version that is
+passed on should not be presented as Playnode itself.
+
+## Running it
+
+It needs Go, Node and a PostgreSQL database.
+
+```bash
+npm ci --legacy-peer-deps
+npm run build
+echo "DATABASE_URL=postgres://user:password@127.0.0.1:5432/playnode" > .env
+cd server && go build -o playnode-server . && ./playnode-server
+```
+
+The database can be a container, for example:
+
+```bash
+podman run -d --name playnode-pg -e POSTGRES_USER=playnode -e POSTGRES_PASSWORD=password -e POSTGRES_DB=playnode \
+    -p 127.0.0.1:5432:5432 -v playnode-pg:/var/lib/postgresql/data docker.io/library/postgres:17
+```
+
+The first user is made from the command line, and given the roles that let them run the site from the site:
+
+```bash
+cd server
+./playnode-server user-add user@example.com "Full Name"
+./playnode-server user-role user@example.com admin        # also: publisher, moderator, uploader (may upload synths)
+```
+
+They then log in on the site with their address (see "User accounts" below).
+
+### In a container
+
+The `Dockerfile` builds an image of Playnode alone, and `docker-compose.yaml` runs it with a PostgreSQL
+database beside it. Everything that is kept is in folders beside the compose file, on the machine itself:
+`data/postgres/` (the database's own files) and `data/backups/` (what `backup` writes and `restore` reads).
+
+```bash
+cp .env.example .env          # set POSTGRES_PASSWORD and SITE_URL at least
+docker compose up -d          # add --build to build the image here instead of pulling it
+docker compose exec playnode playnode-server user-add user@example.com "Full Name"
+docker compose exec playnode playnode-server user-role user@example.com admin
+```
+
+The site listens on `127.0.0.1:8080` of the machine (`PUBLISH` in `.env` changes that). Put a web server that
+does HTTPS in front of it, for example Caddy:
+
+    music.example {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+To move a site to it, take a `backup` where the site is now, copy that folder into `data/backups/`, and put it
+back with the server stopped:
+
+```bash
+docker compose stop playnode
+docker compose run --rm playnode playnode-server restore backups/2026-01-31-120000 --replace
+docker compose up -d
+```
+
+To use a PostgreSQL that the machine already runs in place of the one in the compose file, set `DATABASE_URL`
+in `.env` (the machine is `host.docker.internal` there) and start only the server:
+`docker compose up -d --no-deps playnode`.
+
+It starts with an empty library and its own plain theme, at `http://127.0.0.1:8080`. `npm run build` also copies
+the synth engine from `node_modules` to `static/dist`. Settings are described in `.env.example`, and the server
+in `server/README.md`.
+
+## A site's own things
+
+Nothing of a site is in Playnode. A site's name and themes, its tracks, the presets of its visuals and its users
+are all in its PostgreSQL database (`server/migrations/`).
+
+What a site says about itself is its settings (the table `site_settings`): its name, a line above the track
+list, HTML added to every page (for icons and analytics) and the theme it wears. A user with the role `admin`
+changes all of it from the site, at `/admin`. `playnode-server site-export <file>` writes the settings to a file
+as JSON and `site-import <file>` takes them from one, to keep a copy or to move them to another site.
+
+### Backups
+
+`playnode-server backup` writes everything a site has to a new folder in `backups/` at the top of the player,
+named for the time (or to a folder you give). Git leaves `backups/` alone. In it are:
+
+- `database.dump`: the whole database, in `pg_dump`'s custom format. It holds password hashes and whatever
+  users have said about themselves, so keep it as you would the database.
+- `site.json` and `themes/`: the site's settings and each theme, as `site-export` and `theme-export` write
+  them. They are in the dump too; these copies can be read, and taken to another site by themselves.
+
+`playnode-server restore <folder> --replace` makes the database what that backup's dump holds. Everything in the
+database is replaced, so stop the server first and start it afterwards. What the database held is set aside
+while the backup is put in, and comes back if the backup cannot be: a restore that fails changes nothing. A
+backup from an earlier version of Playnode is brought up to date when the server next starts.
+
+Both use PostgreSQL's own `pg_dump` and `pg_restore`. Where those are not on the machine, because the database
+runs in a container, say in `server/.env` how they are run, with how to reach the database:
+
+    PG_DUMP=podman exec playnode-pg pg_dump -U playnode -d playnode
+    PG_RESTORE=podman exec -i playnode-pg pg_restore -U playnode -d playnode
+
+### Themes
+
+How a site looks is a theme. A site may have many, and wears one, or the player's default look
+(`static/theme/theme.css`, in which every colour and font the player uses is a variable). Themes are kept in the
+database (`themes`, `theme_files`) and are made and changed in the site's own theme builder, at `/admin/themes`:
+
+- every colour, each with how solid it is; or a whole set worked out from two (the page's and the one that
+  stands out), for a dark page or a light one;
+- the three fonts (text, track names, small headings), from fonts every device has or from font files of the
+  theme's own, each used for whatever weight the theme says;
+- a picture behind the page, tiled, stretched or centred;
+- a logo: the site's name in words, or a picture;
+- how round the corners are;
+- CSS of its own, for anything the settings do not reach;
+- its files: pictures, fonts and icons. Those of the theme in use are also served at `/theme/<name>`, which is
+  how a site's `headHtml` calls its icons.
+
+While the builder is open the whole site is shown in the theme as it is being changed; visitors see nothing of
+it until it is saved, and then only if it is the theme in use. The stylesheet a browser gets
+(`/themes/<key>/theme.css`) is written by the server from the theme's settings (`server/themes.go`), and the
+builder asks the server for it too, so what is shown while building is what visitors will get.
+
+A theme can also be offered to users: the tick "Offer to users" on `/admin/themes`. Anyone who is logged in can
+then choose it on their account page, to wear in place of the site's while they are logged in; nobody else sees a
+difference. A choice lasts only while its theme is offered. The browser remembers the choice, so that the page
+wears it from the first paint.
+
+`playnode-server theme-export <key or name> [folder]` writes a theme to a folder (`theme.json` and its files) and
+`theme-import <folder>` brings one in, so a theme can be kept in a repository or moved to another site. With no
+folder it is written to `backups/themes/<its name>/`, and `theme-export --all` writes every theme there.
+`theme-import` also reads a theme that was made by hand: a folder with a `theme.css` that sets the default
+theme's variables. What the builder has a setting for becomes settings, and every other rule is kept as the
+theme's own CSS.
+
+The server keeps in memory what it has read of the files that the database holds (themes, pieces, pictures),
+so the database is not read each time one is asked for.
+
+## Tracks
+
+`bundle.json` holds the mixer messages, the name and length of each section, and for each section every message
+that scsynth would be sent, with its time in seconds from the start of the section. `src/engine.js` sends them to
+the engine a little ahead of time and does the looping, the changes of section and the dials.
+
+`playnode-server publish` publishes tracks made with the music-from-code project (not yet public), whose
+`tools/web-export` writes this format from a SuperCollider song. Any other source of the same files would do.
+
+A track need not be the site's. `playnode-server publish <track> --as <handle>` publishes it as that user's own
+track, at `/<handle>/<track>`: private, with all rights reserved, until they make it public and choose a licence on
+its page. It is listed on their profile under "Tracks", apart from their remixes, and others may make remixes of it
+where its licence allows. Published again, it plays the new piece and keeps what its user changed about it.
+
+## The visuals
+
+The visuals are [butterchurn](https://github.com/jberg/butterchurn). Their presets are kept in the database,
+and none come with Playnode: `playnode-server presets-import <folder>` imports a pack.
+
+## User accounts
+
+An account keeps a user's favourite presets, and what they change about each track: its dials, tempo, muted
+parts and the visuals chosen for its sections. Without one, changes to a track last until the page is closed.
+
+People log in with their email address alone. They are sent a link, which logs in whoever follows it: it works
+once, and for 15 minutes, and asking for another stops the earlier ones. An address that has no account gets
+one by following its link. With `SIGNUP=closed` it does not, and only the users that
+`playnode-server user-add <email>` makes can log in. The answer to asking for a link is the same whether or not
+the address has an account. Only a hash of a link is kept, as with logins.
+
+Sending the links needs an SMTP account, given as `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and
+`SMTP_FROM` (see `.env.example`), and the site's own address as `SITE_URL`, which the links start with.
+`playnode-server mail-test <email>` sends a message to show that the settings work. Until `SMTP_HOST` is set
+nothing is sent, and each link is written to the server's log instead, which is enough on your own machine.
+
+Links asked for are counted: 3 for one address and 20 from one network address in a quarter of an hour, and
+300 an hour for the whole site. Behind a web server on the same machine, the network address is the one that
+web server passes on (`X-Forwarded-For`); if that web server is itself behind another service, tell it which
+proxies to trust, or everyone will be counted together.
+
+A user may also have a password, which the login form takes under "Use a password instead":
+
+```bash
+server/playnode-server user-password user@example.com
+```
+
+## Configuration and logging
+
+Settings are read from the environment or from `.env` (see `.env.example`). The server writes its log to
+standard error.

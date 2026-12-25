@@ -1,0 +1,105 @@
+// Dials (see Knob.js). They are used on the track page and in its popups.
+.knobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+
+  .knob-words {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  svg {
+    display: block;
+    cursor: ns-resize;
+    touch-action: none;
+    outline: none;
+  }
+
+  svg:focus-visible .knob-body {
+    stroke: var(--text-strong);
+  }
+
+  .knob-track,
+  .knob-value {
+    fill: none;
+    stroke-width: 9;
+    stroke-linecap: round;
+  }
+
+  .knob-track {
+    stroke: var(--raised);
+  }
+
+  .knob-value {
+    stroke: var(--accent);
+  }
+
+  .knob-body {
+    fill: var(--panel-solid);
+    stroke: var(--line-strong);
+    stroke-width: 3;
+  }
+
+  .knob-pointer {
+    stroke: var(--accent);
+    stroke-width: 7;
+    stroke-linecap: round;
+  }
+
+  .knob-label {
+    margin-top: 2px;
+    font-family: var(--font-label);
+    font-size: 8pt;
+    color: var(--text-strong);
+  }
+
+  .knob-text {
+    font-family: var(--font-mono);
+    font-size: 10pt;
+    color: var(--text);
+  }
+
+  // A small dial has its name and value beside it.
+  &.small {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+
+    .knob-words {
+      width: 30px;
+    }
+
+    .knob-label {
+      margin-top: 0;
+      font-size: 7pt;
+      line-height: 1.1;
+    }
+
+    .knob-text {
+      font-size: 8pt;
+      line-height: 1.2;
+    }
+  }
+
+  // A dial that has not been turned plays as the track was written.
+  &.untouched {
+    .knob-pointer {
+      stroke: var(--text-dim);
+    }
+
+    .knob-text {
+      color: var(--text-dim);
+    }
+  }
+}
+

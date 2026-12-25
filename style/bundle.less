@@ -1,0 +1,260 @@
+// The player's own styles: layout and structure. Every colour and font is a variable (--page, --text ...)
+// that the theme sets: static/theme/theme.css is the player's default theme, and a site may load its own
+// stylesheet after it (theme/theme.css in the site folder) to change them.
+
+body {
+  background-color: var(--page);
+  font-family: var(--font);
+  font-weight: 400;
+  font-size: 90% !important;
+  line-height: 1.3 !important;
+  color: var(--text);
+
+  // As wide as the window, scrollbar included: when a page is long enough to scroll, the scrollbar lies
+  // over the right edge and nothing moves to make room for it. Whatever is fixed in place does the same.
+  width: 100vw;
+  overflow-x: hidden;
+}
+
+// The page is put away to show the visuals (App.js): nothing to scroll, so no scrollbar. What is fixed to
+// the window is placed by the window's whole width (100vw, 50vw), so none of it moves as the scrollbar goes.
+html.bare {
+  overflow: hidden;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:visited,
+a:hover {
+  color: var(--link-visited);
+  text-decoration: underline;
+}
+
+img {
+  border: 0;
+}
+
+@import (reference) "text-shadow";
+@import "ellipsis";
+@import "scrollbar";
+@import "noselect";
+@import "components/PagePlayer";
+@import "components/Pages";
+@import "components/Mix";
+@import "components/Choice";
+@import "components/Pads";
+@import "components/Knob";
+@import "components/ViewTrack";
+@import "components/Settings";
+
+// The backdrop behind the page, which fades out to show the visuals.
+.site-background {
+  background: var(--background);
+}
+
+// The header: a band of frosted glass across the top, which the page slides under. It is most solid at
+// the top and clears towards its lower edge.
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 60px;
+  z-index: 5;
+  pointer-events: none;
+
+  .site-header-glass {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 84px;
+    background: linear-gradient(to bottom, var(--header-top) 0%, var(--header-top) 35%, var(--header-bottom) 100%);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
+  }
+
+  // When only the visuals are shown, the glass goes and the logo is dimmed.
+  &.bare {
+    .site-header-glass {
+      display: none;
+    }
+
+    .site-logo {
+      opacity: 0.5;
+    }
+  }
+}
+
+// The site's name at the top left. A theme may turn it into a picture.
+.site-brand {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.site-logo {
+  display: block;
+  text-decoration: none !important;
+  pointer-events: auto;
+}
+
+// Back and forward (HistoryArrows.js), after the site's name: only where the browser's own are not shown,
+// which is in full screen and where the site is installed as an app.
+.site-history {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+
+  .icon-button {
+    display: flex;
+    cursor: pointer;
+    color: var(--icon);
+
+    &:hover {
+      color: var(--text-strong);
+    }
+
+    &.off {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+  }
+}
+
+@media (display-mode: fullscreen), (display-mode: standalone) {
+  .site-history {
+    display: flex;
+  }
+
+  // With only the visuals shown the arrows go.
+  .site-header.bare .site-history {
+    visibility: hidden;
+  }
+}
+
+// The page fades out as it goes under the player bar along the bottom, as it clears under the header at the
+// top. The page scrolls with the window, so the fade is a mask that is moved to where the window has got to
+// (--scroll-y, kept by App.js). Not on a track's project page, whose parts are fixed to the window and end at
+// the bar. The fade shortens to nothing at the end of the page (--page-fade, also kept by App.js).
+// The mask is on the page's own content (.page, whose top in the document is --page-top), not on what holds
+// it: a mask makes its element a layer of its own, and what a page puts on the site's header (below) would
+// then lie under the header instead of on it.
+.main-view:not(:has(.view-track)) .page {
+  // As tall as the window at least, since nothing of it shows outside its own box once it has a mask.
+  min-height: calc(100vh - var(--page-top, 0px));
+  @fade-end: calc(var(--scroll-y, 0px) - var(--page-top, 0px) + 100vh - var(--player-height, 40px));
+  @fade-start: calc(var(--scroll-y, 0px) - var(--page-top, 0px) + 100vh - var(--player-height, 40px) - var(--page-fade, 0px));
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 @fade-start, transparent @fade-end);
+  mask-image: linear-gradient(to bottom, #000 0, #000 @fade-start, transparent @fade-end);
+}
+
+// What a page puts on the header: a title in the middle and buttons at the right.
+.site-header-title,
+.site-header-actions {
+  position: fixed;
+  top: 0;
+  height: 60px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+}
+
+.site-header-title {
+  left: 130px;
+  width: calc(100vw - 260px);
+  justify-content: center;
+  pointer-events: none;
+
+  h1 {
+    margin: 0;
+    font-size: 30px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    .text-shadow;
+  }
+
+  // Under the title of a remix: what it was made from.
+  flex-direction: column;
+  justify-content: center;
+
+  .credit {
+    margin-top: 3px;
+    font-size: 9pt;
+    color: var(--text-dim);
+    pointer-events: auto;
+    .text-shadow;
+  }
+}
+
+.site-header-actions {
+  left: 0;
+  width: calc(100vw - 10px);
+  justify-content: flex-end;
+  pointer-events: none;
+
+  // A button with nothing to do, such as undo when nothing has been changed.
+  > .icon-button.off {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  // A button for something that is not allowed here. It can still be pointed at, to be told why.
+  > .icon-button.barred {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  > * {
+    pointer-events: auto;
+  }
+
+  gap: 10px;
+
+  .icon-button {
+    display: flex;
+    cursor: pointer;
+    color: var(--icon);
+
+    &:hover {
+      color: var(--text-strong);
+    }
+  }
+}
+
+// A page fades in as it appears, and the pages of words rise a little as they do. Nothing is done to the
+// page that is left: it would have to be kept in the page while the next one is made.
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .main-view .page {
+    animation: page-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  // A track's project page has parts that are fixed to the window, which a move would carry with it.
+  .main-view .view-track {
+    animation: page-fade 220ms ease-out;
+  }
+}

@@ -1,0 +1,85 @@
+// A list to choose one thing from (components/Choice.js): the button that shows what is chosen, and the
+// list it opens.
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text-strong);
+  background-color: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &.open {
+    border-color: var(--accent);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .choice-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .choice-arrow {
+    flex: none;
+    color: var(--icon);
+  }
+}
+
+.choice-list {
+  position: fixed;
+  z-index: 1200; // Over the panels and the player bar; under a dialog.
+  box-sizing: border-box;
+  padding: 4px;
+  overflow-y: auto;
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text);
+  background-color: var(--panel-solid);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+
+  .choice-option {
+    height: 28px;
+    line-height: 28px;
+    padding: 0 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+
+    &.at {
+      color: var(--text-strong);
+      background-color: ~"color-mix(in srgb, var(--accent) 16%, transparent)";
+    }
+
+    &.chosen {
+      color: var(--accent);
+    }
+
+    &.disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+}

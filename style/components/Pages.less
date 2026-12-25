@@ -1,0 +1,1730 @@
+// The pages about people and tracks: a profile, who follows whom, and what there is to say about a track.
+// They are for reading and finding things, so they have room: large names, plain rows, space between.
+.page {
+  max-width: 920px;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+
+  h2 {
+    margin: 36px 0 14px 0;
+    font-family: var(--font-label);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+
+  .note,
+  .empty {
+    margin: 0 0 12px 0;
+    color: var(--text-dim);
+  }
+
+  .note {
+    font-size: 14px;
+  }
+
+  .empty {
+    font-size: 16px;
+  }
+
+  // A line that is not in a card has a panel of its own, no wider than its words, so that it can be read
+  // over the visuals without shutting more of them out.
+  > .note,
+  > .empty,
+  > .failed,
+  .account-column > .failed {
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 6px 14px;
+    background-color: var(--panel);
+    border-radius: 10px;
+    // A smaller gap than between cards, the same above and below. What comes before it (a card, the top
+    // panel, a list) ends with the cards' 20px, so it is drawn back up by the difference.
+    margin: -12px 0 8px 0;
+  }
+
+  // After another such line, or first on the page, there is nothing to draw back from.
+  > .note + .note,
+  > .note + .empty,
+  > .empty + .note,
+  > .note:first-child,
+  > .empty:first-child,
+  > h1 + .empty,
+  .account-column > .failed {
+    margin-top: 0;
+  }
+
+  // The top of the page: a picture, a name, a few facts, and what can be done.
+  .hero {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+    padding: 28px;
+    margin-bottom: 20px;
+    background-color: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-large);
+
+    .hero-what {
+      flex: 1;
+      min-width: 0;
+    }
+
+    h1 {
+      margin: 0 0 8px 0;
+      font-family: var(--font-label);
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-strong);
+      overflow-wrap: anywhere;
+    }
+
+    // The handle, where the name shown is another: a tag at the right of the panel.
+    .handle-tag {
+      padding: 4px 12px;
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--text-strong);
+      white-space: nowrap;
+
+      .at {
+        color: var(--accent);
+        margin-right: 1px;
+      }
+    }
+
+    .hero-text,
+    .hero-link {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    // First in the panel where the name is on the site's header instead.
+    .hero-stats:first-child {
+      margin-top: 4px;
+      margin-bottom: 12px;
+    }
+
+    .hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 24px;
+      margin-top: 14px;
+      min-height: 24px;
+      font-size: 15px;
+      color: var(--text-dim);
+
+      .stat {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--text-dim);
+      }
+
+      b {
+        font-size: 17px;
+        color: var(--text-strong);
+      }
+
+      // One that leads somewhere is in the colour of a link, like every link on these pages, and is
+      // underlined under the pointer.
+      a.stat,
+      .stat a {
+        color: var(--link);
+      }
+
+      .badge {
+        padding: 1px 10px;
+        font-size: 13px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-large);
+      }
+    }
+
+    .hero-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 22px;
+
+      // The icon beside the word, not above it.
+      .MuiButton-label {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+      }
+
+      .MuiButton-startIcon {
+        display: flex;
+      }
+    }
+
+    // The name with what can be done at its right; what is under them is as wide as both.
+    .hero-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+
+      h1 {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+
+    .hero-actions {
+      flex: none;
+      max-width: 60%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+
+      .icon-button {
+        cursor: pointer;
+        color: var(--icon);
+        line-height: 0;
+      }
+
+      .icon-button:hover {
+        color: var(--text-strong);
+      }
+
+      // The same width whether it says Follow or Following, so that nothing moves when it is pressed.
+      .follow {
+        min-width: 124px;
+      }
+    }
+  }
+
+  // A picture that is a link: the letter on it is not underlined under the pointer.
+  .hero-picture,
+  .hero-picture:hover {
+    flex: none;
+    text-decoration: none;
+  }
+
+  .hero.small {
+    align-items: center;
+    padding: 20px 24px;
+    gap: 20px;
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+    }
+
+    .hero-stats {
+      margin-top: 4px;
+    }
+  }
+
+  // The picture of a track on the page about it. Whoever may change it presses it to choose another.
+  .hero-cover {
+    position: relative;
+    flex: none;
+    line-height: 0;
+
+    .hero-cover-hint {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 14px 0 12px 0;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1;
+      color: #ffffff;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
+      border-radius: 0 0 var(--radius-large) var(--radius-large);
+      opacity: 0;
+    }
+  }
+
+  // A person's picture is a circle, and what is said over it stays inside it.
+  .hero-cover.round {
+    border-radius: 50%;
+    overflow: hidden;
+  }
+
+  .hero-cover.can-change {
+    cursor: pointer;
+  }
+
+  .hero-cover.can-change:hover .hero-cover-hint,
+  .hero-cover.can-change:focus .hero-cover-hint {
+    opacity: 1;
+  }
+
+  .avatar.cover {
+    display: block;
+    object-fit: cover;
+  }
+
+  .avatar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-label);
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  // What a page says about its subject, a card for each thing: side by side where there is room.
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 20px;
+
+    .card {
+      flex: 1 1 300px;
+      min-width: 0;
+      padding: 20px 24px;
+      background-color: var(--panel);
+      border: 2px solid var(--line);
+      border-radius: var(--radius-large);
+
+      h2 {
+        margin: 0 0 10px 0;
+        font-size: 13px;
+        color: var(--text-dim);
+      }
+
+      p {
+        margin: 0 0 6px 0;
+        font-size: 16px;
+      }
+
+      .note {
+        font-size: 14px;
+      }
+
+      // What is said about a track is cut off after four lines, so that a card is never taller than
+      // that however much is written.
+      .about-text {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 4;
+        line-clamp: 4;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+
+  // A button that is an outline: its words and its edge in the colour of a link, so that it is plain to
+  // see beside a filled one, and the same whether or not it is a link that has been followed.
+
+  .licence-line {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin: 0 0 6px 0;
+    font-size: 16px;
+
+    .licence-name {
+      color: var(--text-strong);
+    }
+  }
+
+  // A list of remixes as a tree: a heading for each column, which puts the rows in order, and a row each.
+  .remix-list {
+    margin-bottom: 20px;
+    background-color: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-large);
+    overflow: hidden;
+
+    .remix-head,
+    .remix-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 20px 10px 8px;
+    }
+
+    .col-title {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .col-by {
+      flex: none;
+      width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .col-count,
+    .col-time,
+    .col-date {
+      flex: none;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .col-count {
+      width: 86px;
+    }
+
+    // The star that puts it in the crate.
+    .col-star {
+      flex: none;
+      width: 34px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .col-time {
+      width: 64px;
+    }
+
+    .col-date {
+      width: 124px;
+    }
+
+    .remix-head {
+      padding-top: 8px;
+      padding-bottom: 8px;
+      background-color: var(--table-head);
+      border-bottom: 1px solid var(--line-strong);
+
+      span {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        font-family: var(--font-label);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-dim);
+      }
+
+      // Over the titles: what the list is.
+      .col-title {
+        gap: 0;
+        padding-left: 12px;
+        font-size: 16px;
+        color: var(--text-strong);
+      }
+
+      .col-count,
+      .col-time,
+      .col-date {
+        justify-content: flex-end;
+        position: relative;
+
+        // The arrow comes after the word, out in the gap between the columns, so that the word still lines
+        // up with the numbers under it.
+        svg {
+          position: absolute;
+          left: 100%;
+          top: 50%;
+          width: 16px;
+          height: 16px;
+          margin-top: -8px;
+        }
+      }
+
+      span:hover,
+      span.sorted {
+        color: var(--text-strong);
+      }
+
+      svg {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    // A row that its owner can drag into order.
+    .remix-row.movable {
+      cursor: grab;
+    }
+
+    .remix-row + .remix-row {
+      border-top: 1px solid var(--line);
+    }
+
+    .remix-row:hover {
+      background-color: var(--panel-alt);
+    }
+
+    // The arrow that opens a remix to show those made from it. It keeps its space where there are none.
+    .row-open {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      color: var(--icon);
+      line-height: 0;
+
+      svg {
+        transition: transform 0.12s;
+      }
+    }
+
+    .row-open.open svg {
+      transform: rotate(90deg);
+    }
+
+    .row-open:hover {
+      color: var(--text-strong);
+    }
+
+    .row-open.none {
+      visibility: hidden;
+    }
+
+    // The picture, with the play button over it.
+    .row-play {
+      position: relative;
+      flex: none;
+      cursor: pointer;
+      line-height: 0;
+
+      // The play button, not the picture under it.
+      .MuiSvgIcon-root {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 30px;
+        height: 30px;
+        transform: translate(-50%, -50%);
+        color: #ffffff;
+        filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8));
+        opacity: 0.75;
+      }
+    }
+
+    .row-play:hover .MuiSvgIcon-root,
+    .remix-row.current .row-play .MuiSvgIcon-root {
+      opacity: 1;
+    }
+
+    .remix-row.current .row-title {
+      color: var(--accent);
+    }
+
+    // A list of the site's tracks: nobody to name.
+    &.no-by .col-by {
+      display: none;
+    }
+
+    // A list that does not say how many remixes each has.
+    &.no-count .col-count {
+      display: none;
+    }
+
+    // Not drawn until it is known whether there is anything in it.
+    &.waiting {
+      opacity: 0;
+    }
+
+    // On one of the listener's own remixes that only they can see.
+    .row-badge {
+      margin-left: 10px;
+      padding: 0 8px;
+      font-size: 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+    }
+
+    .row-what {
+      flex: 1;
+      min-width: 0;
+    }
+
+    // The line of a row's name, where tags come after the name on it, so that every row is the same
+    // height. What the row says about itself is the line under it.
+    .row-line {
+      display: flex;
+      align-items: center;
+
+      .row-title {
+        flex: 0 1 auto;
+        min-width: 0;
+      }
+
+      .row-badge {
+        flex: none;
+      }
+
+      .row-badge:not(.live) {
+        color: var(--text-dim);
+      }
+    }
+
+    .row-title {
+      display: block;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row-credit {
+      font-size: 13px;
+      color: var(--text-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      a {
+        color: var(--text-dim);
+      }
+
+      a:hover {
+        color: var(--text);
+      }
+    }
+
+    // The rest of the remixes under one that is open.
+    .remix-row.more {
+      font-size: 14px;
+
+      span {
+        cursor: pointer;
+        color: var(--link);
+      }
+    }
+
+    .load-more {
+      padding: 0 20px;
+    }
+
+    .load-more:not(:empty) {
+      padding: 12px 20px;
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  // The end of a list that grows as it is scrolled.
+  .load-more {
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  .load-more:not(:empty) {
+    padding: 12px 4px;
+  }
+
+  // What is said under a list of people, which has no space of its own after it.
+  > .people + .load-more + .note,
+  > .people + .note {
+    margin-top: 8px;
+  }
+
+  // People, a row each.
+  .people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+
+    .person {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px 12px 12px;
+      min-width: 0;
+      background-color: var(--panel);
+      border: 2px solid var(--line);
+      border-radius: var(--radius-large);
+      color: var(--text);
+    }
+
+    // The whole card is the link: its edge lights under the pointer, and nothing in it is underlined.
+    .person:hover,
+    .person:focus-visible {
+      border-color: var(--accent);
+      text-decoration: none;
+    }
+
+    .person-what {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    // One line, however long the name.
+    .person-name {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .person-handle {
+      margin-left: 8px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-dim);
+    }
+
+    .person-bio {
+      font-size: 14px;
+      color: var(--text-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+// Where moderators look at the images that users have sent: each as it was sent and as it is shown.
+.page.moderation {
+  .failed {
+    color: var(--error, #ff6666);
+  }
+
+  .people.images {
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  }
+
+  // As tall as the image and no taller: what it is at the top beside it, the buttons at the bottom.
+  .person.image {
+    align-items: stretch;
+    gap: 16px;
+    padding: 12px;
+  }
+
+  .person.image:hover {
+    border-color: var(--line);
+  }
+
+  .image-square {
+    flex: none;
+    display: block;
+    border-radius: var(--radius-panel);
+  }
+
+  .person-what {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .image-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .image-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+  }
+
+  .image-round,
+  .image-small {
+    flex: none;
+  }
+
+  .image-round {
+    border-radius: 50%;
+  }
+
+  .image-small {
+    border-radius: 4px;
+  }
+
+  .image-what {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .person-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .image-buttons {
+    display: flex;
+    gap: 10px;
+  }
+}
+
+// The front page: its lists in columns, side by side where there is room, in the middle of the window.
+.page.front {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 800px));
+  justify-content: center;
+  align-items: start;
+  gap: 0 24px;
+
+  .front-column {
+    min-width: 0;
+  }
+
+  // The listener's column, when neither of its lists has anything in it.
+  .front-column:empty {
+    display: none;
+  }
+
+  // And while its list is still being asked for: taken out of the columns, so that the site's tracks do not
+  // start at one side and jump to the middle when the list turns out to have nothing in it. The list is
+  // still there, unseen, since it is its end coming into view that asks for its first part.
+  .front-column:has(> .remix-list.waiting:only-child) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+  }
+}
+
+// One column where two would be too narrow to read.
+@media (max-width: 1280px) {
+  .page.front {
+    grid-template-columns: minmax(0, 800px);
+  }
+}
+
+// What a site says about itself, on the header of its front page.
+.site-header-title .tagline {
+  font-size: 17px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+// Narrow windows: the picture above the name, and the facts under the titles.
+@media (max-width: 760px) {
+  .page {
+    .hero {
+      flex-wrap: wrap;
+      padding: 20px;
+    }
+
+    .remix-list {
+      .col-by,
+      .col-count,
+      .col-time {
+        display: none;
+      }
+    }
+  }
+}
+
+// Where the picture of a track is chosen.
+.cover-dialog {
+  .cover-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .cover-try {
+    display: flex;
+    gap: 20px;
+    // As tall as the picture whatever is beside it, so that the dialog keeps its size.
+    min-height: 240px;
+  }
+
+  .cover-preview {
+    flex: none;
+    width: 240px;
+    height: 240px;
+    line-height: 0;
+    transition: opacity 0.15s;
+
+    .avatar.cover {
+      display: block;
+      object-fit: cover;
+    }
+  }
+
+  // A person's letter, in the middle of its circle.
+  .cover-preview .avatar:not(.cover) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-label);
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  // An image of the person's own, which is dragged about to choose the part of it that is kept.
+  .image-crop {
+    display: block;
+    cursor: move;
+    touch-action: none;
+  }
+
+  .cover-zoom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    align-self: stretch;
+    color: var(--text-dim);
+
+    input {
+      flex: 1;
+      min-width: 0;
+      accent-color: var(--accent);
+    }
+  }
+
+  .cover-preview.working {
+    opacity: 0.4;
+  }
+
+  .cover-tools {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+
+    p {
+      margin: 0 0 4px 0;
+    }
+  }
+
+  .cover-styles {
+    display: flex;
+    gap: 6px;
+  }
+}
+
+// A button that is an outline: its words and its edge in the colour of a link, so that it is plain to see
+// beside a filled one, and the same whether or not it is a link that has been followed.
+.page,
+.cover-dialog {
+  .MuiButton-outlinedPrimary,
+  a.MuiButton-outlinedPrimary:visited,
+  a.MuiButton-outlinedPrimary:hover {
+    color: var(--link-visited);
+    border-color: var(--link-visited);
+    text-decoration: none;
+  }
+}
+
+// The logged-in user's account: a few cards of boxes to fill in, one under another.
+.page.account {
+  max-width: 640px;
+
+  // A theme to choose, on the account page: its colours, then its name.
+  .theme-choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    cursor: pointer;
+
+    input {
+      flex: 0 0 auto;
+      margin: 0;
+    }
+
+    .theme-patches {
+      display: flex;
+      flex: 0 0 auto;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+
+      span {
+        width: 18px;
+        height: 28px;
+      }
+    }
+
+    .theme-choice-name {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      font-size: 15px;
+
+      b {
+        color: var(--text-strong);
+        font-weight: inherit;
+      }
+
+      span {
+        font-size: 13px;
+        color: var(--text-dim);
+      }
+    }
+  }
+
+  .theme-choice + .note {
+    margin-top: 10px;
+  }
+
+  // Side by side on a window wide enough for two columns of boxes.
+  @media (min-width: 1100px) {
+    max-width: 1040px;
+
+    .account-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+  }
+
+  // A third column, for the themes to choose from, where there is room for three. The page is then in a
+  // container as wide as the window, and keeps to the middle of it.
+  &.account-three {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  @media (min-width: 1100px) {
+    &.account-three .account-columns > .account-column:nth-child(3) {
+      grid-column: 2;
+    }
+  }
+
+  @media (min-width: 1400px) {
+    &.account-three {
+      max-width: 1560px;
+
+      .account-columns {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .account-columns > .account-column:nth-child(3) {
+        grid-column: auto;
+      }
+    }
+  }
+
+  .account-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--font-label);
+    font-size: 30px;
+    color: var(--text-strong);
+  }
+
+  > h1 {
+    margin-bottom: 16px;
+  }
+
+  .cards .card {
+    .remix-title + h2 {
+      margin-top: 18px;
+    }
+
+    .remix-title label.tick {
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    .note {
+      margin: 0 0 10px 0;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+
+  .account-end {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+}
+
+// What a room says about itself, on its page: all of it, however the words run.
+.page .card .room-about {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+// The logged-in user's recorded mixes, on the front page: the same rows as the remixes, without what a
+// mix does not have.
+.remix-list.mix-rows {
+  .remix-head,
+  .remix-row {
+    padding-left: 20px;
+  }
+
+  // A name, and under it one line of what the thing says about itself. The row is as tall without that
+  // line, with the name in its middle.
+  .row-what {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 42px;
+  }
+
+  .row-line {
+    line-height: 24px;
+  }
+
+  .row-credit {
+    line-height: 18px;
+  }
+}
+
+// The tracks of a mix, on its page, each with the time it comes in.
+.mix-tracklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 16px;
+    padding: 6px 0;
+  }
+
+  li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .mix-track-at {
+    flex: none;
+    width: 56px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-dim);
+  }
+
+  .mix-track-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// A room that is live says so.
+.row-badge.live,
+.stat.badge.live {
+  color: var(--text-strong);
+  border-color: var(--text-strong);
+}
+
+// The floor of a room: the figures of whoever is in it, and what they may say.
+.room-floor {
+  margin-top: 20px;
+  background-color: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-large);
+  overflow: hidden;
+
+  canvas {
+    display: block;
+    width: 100%;
+  }
+
+  .room-floor-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .reactions {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    button {
+      padding: 4px 12px;
+      font: inherit;
+      font-size: 13px;
+      color: var(--text-strong);
+      background: none;
+      border: 1px solid var(--line-strong);
+      border-radius: 13px;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--text-strong);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+
+  .room-floor-count {
+    flex: none;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+}
+
+// The site admin's page: the account page's cards, with a choice of theme and boxes for HTML.
+.page.admin {
+  .admin-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    cursor: pointer;
+
+    &.disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    input {
+      margin-top: 4px;
+    }
+
+    b {
+      display: block;
+      color: var(--text-strong);
+    }
+
+    .admin-choice-words {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+  }
+
+  // A piece of HTML, as a row that leads to the page where it is changed.
+  .admin-clip {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--link);
+    }
+
+    b {
+      color: var(--text-strong);
+    }
+  }
+
+  .account-end {
+    align-items: center;
+    margin-top: 20px;
+  }
+
+  .admin-saved {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+}
+
+// The page where a piece of the site's HTML is changed: wider than the account page, for the editor.
+.page.admin.admin-html-page {
+  max-width: 1040px;
+
+  > .note {
+    margin: 0 0 14px 0;
+  }
+
+  .html-editor {
+    border: 2px solid var(--line);
+    border-radius: var(--radius-large);
+    overflow: hidden;
+
+    .cm-editor {
+      height: calc(100vh - 330px - var(--player-height, 40px));
+      min-height: 220px;
+      font-size: 13px;
+    }
+
+    .cm-scroller {
+      font-family: var(--font-mono);
+    }
+
+    .cm-editor.cm-focused {
+      outline: none;
+    }
+  }
+}
+
+// The site's themes, as a list: each with patches of its colours, and what can be done with it.
+.page.admin {
+  .theme-in-use {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 64px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 13px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-panel);
+  }
+
+  .account-top .account-end {
+    align-items: center;
+  }
+
+  .account-top .theme-in-use {
+    height: 36px;
+  }
+
+  > .note {
+    margin: 0 0 16px 0;
+  }
+}
+
+.page.admin.admin-themes {
+  .theme-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .theme-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    background-color: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-large);
+
+    &.in-use {
+      border-color: var(--line-strong);
+    }
+  }
+
+  .theme-patches {
+    display: flex;
+    flex: 0 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+
+    span {
+      width: 22px;
+      height: 34px;
+    }
+  }
+
+  .theme-row-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    font-size: 16px;
+
+    b,
+    a {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-weight: 700;
+      color: var(--text-strong);
+    }
+  }
+
+  .theme-row-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .theme-offered {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 8px;
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  @media (max-width: 760px) {
+    .theme-row {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+// The theme builder: the account page's cards in two columns, each a group of settings.
+.page.admin.theme-builder {
+  // Save and Put back, in reach at the top and at the end.
+  .theme-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+
+    &.end {
+      margin: 0;
+    }
+  }
+
+  > .failed {
+    margin: 0 0 16px 0;
+  }
+
+  // Two columns of one width, whatever is in them.
+  @media (min-width: 1100px) {
+    .account-columns {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  .cards .card {
+    flex-basis: 100%;
+  }
+
+  h2.theme-sub {
+    margin-top: 18px;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    color: var(--text-strong);
+  }
+
+  // A row of a setting: what it is, then what sets it.
+  .theme-line,
+  .colour-field,
+  .theme-face,
+  .theme-file {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+  }
+
+  .theme-line {
+    flex-wrap: wrap;
+    padding: 3px 0;
+  }
+
+  .colour-name {
+    flex: 1 1 140px;
+    min-width: 0;
+    font-size: 14px;
+  }
+
+  .colour-unit {
+    flex: 0 0 auto;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .colour-text,
+  .colour-solid,
+  .theme-number,
+  .theme-text {
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-strong);
+    background-color: var(--raised);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+
+    &:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+  }
+
+  // A patch of the colour, over a chequer that shows through where the colour is not solid. The browser's
+  // own colour chooser lies over it, unseen, and opens when the patch is pressed.
+  .colour-patch {
+    position: relative;
+    flex: 0 0 auto;
+    width: 34px;
+    height: 26px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: repeating-conic-gradient(#888 0% 25%, #ccc 0% 50%) 0 0 / 12px 12px;
+    cursor: pointer;
+
+    span {
+      position: absolute;
+      inset: 0;
+    }
+
+    input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    &:focus-within {
+      border-color: var(--accent);
+    }
+  }
+
+  .colour-text {
+    flex: 0 0 auto;
+    width: 84px;
+  }
+
+  .colour-solid,
+  .theme-number {
+    flex: 0 0 auto;
+    width: 60px;
+  }
+
+  .theme-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .theme-font {
+    margin-bottom: 10px;
+  }
+
+  .theme-face {
+    padding: 3px 0;
+
+    .theme-text {
+      flex: 1 1 90px;
+      width: auto;
+      font-family: inherit;
+    }
+
+    .choice {
+      flex: 0 0 auto;
+    }
+
+    .theme-face-file {
+      flex: 1 1 120px;
+      min-width: 0;
+    }
+  }
+
+  .theme-file {
+    min-height: 28px;
+
+    a {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+  }
+
+  .theme-x {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: 18px;
+    line-height: 1;
+    color: var(--icon);
+    background: none;
+    border: 0;
+    border-radius: var(--radius);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--text-strong);
+      background-color: var(--raised);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  .theme-range {
+    flex: 1 1 auto;
+    accent-color: var(--accent);
+  }
+
+  // Something of everything a theme colours, to look at while it is changed.
+  .theme-sample {
+    .dim {
+      color: var(--text-dim);
+    }
+
+    b {
+      color: var(--text-strong);
+    }
+
+    .starred {
+      color: var(--favourite);
+    }
+
+    .playing {
+      color: var(--accent);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      color: var(--text-strong);
+    }
+
+    .sample-table {
+      margin: 10px 0;
+      overflow: hidden;
+      border: 2px solid var(--line);
+      border-radius: var(--radius-panel);
+      background-color: var(--panel-solid);
+
+      div {
+        padding: 6px 12px;
+        font-size: 14px;
+      }
+
+      .head {
+        font-family: var(--font-label);
+        font-size: 12px;
+        color: var(--text-dim);
+        background-color: var(--table-head);
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .alt {
+        background-color: var(--panel-alt);
+      }
+    }
+
+    .theme-line {
+      gap: 12px;
+    }
+  }
+
+  .theme-css .html-editor {
+    overflow: hidden;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-panel);
+
+    .cm-editor {
+      height: 300px;
+      font-size: 13px;
+    }
+
+    .cm-scroller {
+      font-family: var(--font-mono);
+    }
+
+    .cm-editor.cm-focused {
+      outline: none;
+    }
+  }
+}
+
+// The tabs of a user's own profile: what they have made, and what they have starred.
+// The tabs are on a panel of their own, no wider than their words, so that they read over the visuals
+// whatever is showing behind.
+.page.profile .profile-tabs {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 20px 0;
+  padding: 4px;
+  background-color: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-panel);
+
+  a {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: var(--radius);
+    font-size: 15px;
+    line-height: 1;
+
+    // The capitals' own height is what is centred, whatever room the theme's font keeps above and below
+    // its letters (where the browser can trim it).
+    span {
+      text-box: trim-both cap alphabetic;
+    }
+    color: var(--text-dim);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--text-strong);
+      text-decoration: none;
+    }
+
+    &.active {
+      color: var(--text-strong);
+      background-color: ~"color-mix(in srgb, var(--text-strong) 14%, transparent)";
+    }
+  }
+}
+
+// What a page is and how to change it, said to its own user under everything else.
+.page > .note.page-help {
+  margin: 8px 0 0 0;
+}
+
+.page > .note.page-help + .note.page-help {
+  margin-top: 8px;
+}
+
+// Where a login link that no longer works leads.
+.page.login-link {
+  max-width: 520px;
+  margin: 0 auto;
+  padding-top: 48px;
+  text-align: center;
+
+  p {
+    margin: 16px 0 24px;
+  }
+}

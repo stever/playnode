@@ -1,0 +1,1464 @@
+@import (reference) "../text-shadow.less";
+
+// The track page. On a screen with the room, the controls fill the window between the header and the
+// player and nothing scrolls but the columns themselves. On a smaller one they stack and the page scrolls
+// under the header.
+@track-fits: ~"(min-width: 1000px) and (min-height: 600px)";
+
+// The boxes and buttons on the panels are very slightly clear, so that the visuals are not shut out.
+@solid-clear: ~"color-mix(in srgb, var(--panel-solid) 88%, transparent)";
+@raised-clear: ~"color-mix(in srgb, var(--raised) 88%, transparent)";
+
+// A space that scrolls fades out towards an edge that has more beyond it (Instrument.js sets the two
+// classes). The scrollbar, at the right, does not fade: a second mask, solid, covers the strip it is in
+// (its width is in scrollbar.less).
+.fades-at-edges(@depth) {
+  --fade-above: 0px;
+  --fade-below: 0px;
+  @fade: linear-gradient(to bottom, transparent 0, #000 var(--fade-above),
+    #000 calc(100% - var(--fade-below)), transparent 100%);
+  -webkit-mask-image: @fade, linear-gradient(#000, #000);
+  mask-image: @fade, linear-gradient(#000, #000);
+  -webkit-mask-size: calc(100% - @scrollbar-width) 100%, @scrollbar-width 100%;
+  mask-size: calc(100% - @scrollbar-width) 100%, @scrollbar-width 100%;
+  -webkit-mask-position: left top, right top;
+  mask-position: left top, right top;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  &.more-above {
+    --fade-above: @depth;
+  }
+
+  &.more-below {
+    --fade-below: @depth;
+  }
+}
+
+.view-track {
+  margin: 0 10px; // In line with the logo.
+  padding-top: 49px; // The first panel starts 10px under the logo, as far as the logo is from the edge.
+  padding-bottom: 76px;
+
+  @media @track-fits {
+    height: calc(100vh - var(--player-height));
+    padding-bottom: 10px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .instrument {
+    @media @track-fits {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    // The panels have no edge, and the visuals show through them.
+    .panel {
+      margin-top: 10px;
+      background-color: var(--panel-clear);
+      border-radius: var(--radius-panel);
+      padding: 10px;
+      min-width: 0;
+    }
+
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .panel-title,
+    .scope span {
+      font-family: var(--font-label);
+      font-size: 8pt;
+      color: var(--text-strong);
+    }
+
+    .hint {
+      margin-left: 14px;
+      font-size: 9pt;
+      color: var(--text-dim);
+    }
+
+    // The sections on the left, the sounds in the middle, the lead controls on the right.
+    .columns {
+      @media @track-fits {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(190px, 250px) minmax(0, 1fr) auto;
+        gap: 0 10px;
+
+        > .panel {
+          min-height: 0;
+          overflow-y: auto;
+        }
+
+        // The sounds panel does not scroll: the open sounds scroll inside it, and the sounds that are
+        // not open stay in view beneath them, on as many lines as they need.
+        > .middle > .sounds-panel {
+          min-height: 0;
+        }
+
+        // Nor does the sections panel: the list scrolls inside it, under its heading.
+        > .sections-panel {
+          display: flex;
+          flex-direction: column;
+          overflow-y: visible;
+        }
+
+        // The middle column: the sounds, with the pads under them.
+        > .middle {
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+          min-width: 0;
+
+          > .sounds-panel {
+            flex: 1;
+          }
+        }
+      }
+    }
+
+
+    // A scope for each part: its sound as a moving waveform.
+    .scopes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+      gap: 6px;
+
+      .scope {
+        position: relative;
+        height: 58px;
+        background-color: @solid-clear;
+        border: 2px solid var(--line);
+        border-radius: var(--radius-panel);
+        overflow: hidden;
+
+        canvas {
+          display: block;
+          width: 100%;
+          height: 100%;
+        }
+
+        span {
+          position: absolute;
+          left: 5px;
+          top: 2px;
+          pointer-events: none;
+        }
+
+        // A part's scope is a button: a click mutes the part, and shift with a click plays it alone.
+        &.part {
+          cursor: pointer;
+          outline: none;
+
+          &:hover,
+          &:focus-visible {
+            border-color: var(--text-dim);
+          }
+        }
+
+        &.silent span {
+          color: var(--text-dim);
+        }
+
+        &.solo {
+          border-color: var(--accent);
+
+          span {
+            color: var(--accent);
+          }
+        }
+      }
+    }
+
+    // Switches on changing the order of the sections.
+    .arrange {
+      margin-left: auto;
+      margin-right: 6px;
+      display: flex;
+      padding: 3px 5px;
+      cursor: pointer;
+      color: var(--icon);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+
+      &:hover {
+        color: var(--text-strong);
+      }
+
+      &.on {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+
+      // The second of the two buttons sits beside the first.
+      &.second {
+        margin-left: 0;
+      }
+    }
+
+    .add-section {
+      width: 100%;
+      margin-top: 6px;
+      padding: 4px 6px;
+      font-family: var(--font-mono);
+      font-size: 10pt;
+      color: var(--text);
+      background-color: var(--panel-solid);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+    }
+
+    .loop {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--icon);
+      padding: 2px 8px 2px 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+
+      &:hover {
+        color: var(--text-strong);
+      }
+
+      &.on {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+    }
+
+    // The sections: a list down the page where there is the room, otherwise a row that wraps.
+    .sections {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+
+      @media @track-fits {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 4px;
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        // Room for the line that shows where a dragged section would land, above the first or below the last.
+        padding: 3px 0;
+        margin: -3px 0;
+        .fades-at-edges(24px);
+
+        // A little room between the sections and the scrollbar, while there is one.
+        &.more-above, &.more-below {
+          padding-right: 4px;
+        }
+
+        .section {
+          flex: none;
+        }
+      }
+
+      .section {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        font-family: var(--font-mono);
+        font-size: 11pt;
+        color: var(--text);
+        background-color: @raised-clear;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        padding: 4px 9px 3px 9px;
+        cursor: pointer;
+
+        .section-name {
+          flex: 1;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        // A section that is turned off: it keeps its place but is not played. Its tools stay clear.
+        &.disabled {
+          cursor: default;
+          border-style: dotted;
+
+          .section-name, .section-bars, .section-visuals-button {
+            opacity: 0.35;
+          }
+        }
+
+        // The section being dragged to a new place.
+        &.dragged {
+          opacity: 0.4;
+        }
+
+        // While arranging, a section can be picked up with the mouse.
+        &.grabbable {
+          cursor: grab;
+        }
+
+        // Where the section being dragged would land: a line above or below the one it is held over.
+        &.drop-above {
+          box-shadow: 0 -3px 0 0 var(--accent);
+        }
+
+        &.drop-below {
+          box-shadow: 0 3px 0 0 var(--accent);
+        }
+
+        // The tools on a section while arranging (up, down, take out) or editing (play again, edit).
+        .section-tools {
+          display: flex;
+          align-items: center;
+          align-self: center;
+          gap: 1px;
+
+          // The edit and play-again icons have no room of their own around them, as the arrows have.
+          &.spaced {
+            gap: 7px;
+          }
+
+          span {
+            display: flex;
+            cursor: pointer;
+            color: var(--icon);
+
+            &:hover {
+              color: var(--text-strong);
+            }
+
+            // A tool that has nothing to do here, such as moving the top section up: shown, but dimmed.
+            &.off {
+              opacity: 0.25;
+              pointer-events: none;
+            }
+          }
+        }
+
+        // Opens the choice of visuals for the section, and says how many it has.
+        .section-visuals-button {
+          display: flex;
+          align-items: center;
+          gap: 3px;
+          align-self: center;
+          font-size: 9pt;
+          color: var(--line-strong);
+
+          &:hover {
+            color: var(--text-strong);
+          }
+
+          // The section has visuals chosen for it.
+          &.some {
+            color: var(--accent);
+          }
+        }
+
+        &:hover .section-visuals-button:not(:hover):not(.some) {
+          color: var(--text-dim);
+        }
+
+        // How many bars it has, or where it is in them while it plays.
+        .section-bars {
+          font-size: 9pt;
+          color: var(--text-dim);
+        }
+
+        &:hover {
+          color: var(--text-strong);
+          border-color: var(--text-dim);
+        }
+
+        // The section that is sounding.
+        &.current {
+          color: var(--accent);
+          border-color: var(--accent);
+
+          .section-bars {
+            color: var(--accent);
+          }
+        }
+
+        // The section chosen next, waiting for its bar line.
+        &.pending {
+          border-style: dashed;
+          border-color: var(--accent);
+        }
+      }
+    }
+
+    // The lead controls and the tempo are larger, one under another where there is the room.
+    .lead {
+      .knobs {
+        justify-content: center;
+        padding: 0 10px;
+        gap: 14px 24px;
+
+        @media @track-fits {
+          flex-direction: column;
+          align-items: center;
+        }
+      }
+
+      .knob-label {
+        font-family: var(--font);
+        font-size: 14pt;
+      }
+
+      .knob-text {
+        font-size: 12pt;
+        color: var(--text-strong);
+      }
+
+      // The delay and reverb for the whole track: two smaller dials, side by side.
+      .effects-head {
+        margin-top: 16px;
+      }
+
+      // Opens the settings of the delay and the reverb.
+      .effects-settings-button {
+        display: flex;
+        margin-left: auto;
+        cursor: pointer;
+        color: var(--icon);
+        outline: none;
+
+        &:hover,
+        &:focus-visible {
+          color: var(--text-strong);
+        }
+      }
+
+      .effects-knobs {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding: 0;
+
+        .knob-label {
+          font-family: var(--font-label);
+          font-size: 8pt;
+        }
+
+        .knob-text {
+          font-size: 10pt;
+          color: var(--text);
+        }
+
+        // The dials of something the whole mix goes through: as many as the track gives it.
+        // They are the size of the delay and reverb dials and flow onto as many rows as they need. They
+        // ask for no width of their own, so the panel stays as wide as the dials above make it.
+        &.whole-knobs {
+          flex-wrap: wrap;
+          justify-content: center;
+          width: 0;
+          min-width: 100%;
+          gap: 12px 6px;
+        }
+      }
+    }
+
+    // The sounds: those that are open, with their dials, and beneath them the rest, waiting.
+    .sounds-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sound-title {
+      font-family: var(--font-mono);
+      font-size: 11pt;
+    }
+
+    // Lit while the sound is playing.
+    .sound-light {
+      flex-shrink: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--line-strong);
+
+      &.on {
+        background-color: var(--accent);
+        box-shadow: 0 0 5px var(--accent);
+      }
+    }
+
+    .open-sounds {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 8px;
+      min-height: 60px;
+
+      @media @track-fits {
+        flex: 1;
+        align-content: flex-start;
+        min-height: 0;
+        overflow-y: auto;
+
+        .fades-at-edges(32px);
+      }
+
+      .none-open {
+        color: var(--text-dim);
+        padding: 4px 2px;
+      }
+
+      .sound {
+        background-color: @solid-clear;
+        border: 2px solid var(--line);
+        border-radius: var(--radius-panel);
+      }
+
+      .sound-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 6px 4px 10px;
+        color: var(--text-strong);
+        background-color: @raised-clear;
+        border-bottom: 1px solid var(--line);
+        border-radius: var(--radius) var(--radius) 0 0;
+      }
+
+      // Puts the sound's dials back. Shown when any has been turned.
+      .sound-reset {
+        display: flex;
+        margin-left: auto;
+        padding: 2px;
+        cursor: pointer;
+        color: var(--accent);
+        outline: none;
+
+        &:hover,
+        &:focus-visible {
+          color: var(--text-strong);
+        }
+
+        + .sound-close,
+        &.after {
+          margin-left: 0;
+        }
+      }
+
+      // Takes a sound that was added from another track out again.
+      .sound-remove {
+        color: var(--icon);
+      }
+
+      // Says which track a sound was added from.
+      .sound-from {
+        &.failed {
+          color: var(--favourite);
+        }
+
+        font-size: 9pt;
+        color: var(--text-dim);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .sound-close {
+        display: flex;
+        margin-left: auto;
+        padding: 2px;
+        cursor: pointer;
+        color: var(--icon);
+        outline: none;
+
+        &:hover,
+        &:focus-visible {
+          color: var(--text-strong);
+        }
+      }
+
+      .knobs {
+        padding: 8px 10px 10px 10px;
+      }
+
+      // The volume and pan that every sound has: two small dials, one over the other, set a little
+      // apart from the sound's own dials.
+      .mix-knobs {
+        display: grid;
+        grid-template-columns: auto auto;
+        align-content: center;
+        gap: 8px 10px;
+        padding: 0 12px 0 0;
+        border-right: 1px solid var(--line);
+      }
+    }
+
+    .closed-sounds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+
+      &:empty {
+        display: none;
+      }
+
+      .sound-chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        color: var(--text);
+        background-color: @raised-clear;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        cursor: pointer;
+        outline: none;
+
+        &:hover,
+        &:focus-visible {
+          color: var(--text-strong);
+          border-color: var(--text-dim);
+        }
+      }
+
+      .sound-changed {
+        font-family: var(--font-mono);
+        font-size: 9pt;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+        border-radius: var(--radius-panel);
+        padding: 0 5px;
+      }
+    }
+  }
+}
+
+// Adding a sound from another track, in a dialog: the tracks on the left, the chosen one's sounds on the right.
+.sound-picker {
+  display: flex;
+  gap: 18px;
+  height: 420px;
+
+  .dim {
+    color: var(--text-dim);
+    padding: 6px 2px;
+    line-height: 1.5;
+  }
+
+  .picker-tracks {
+    flex: 0 0 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+
+    input {
+      padding: 6px 8px;
+      color: var(--text);
+      background-color: var(--field, transparent);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      outline: none;
+
+      &:focus {
+        border-color: var(--accent);
+      }
+    }
+  }
+
+  .picker-list,
+  .picker-sounds {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .picker-track,
+  .picker-sound {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: var(--radius);
+  }
+
+  .picker-track {
+    cursor: pointer;
+    outline: none;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--hover, rgba(128, 128, 128, 0.15));
+    }
+
+    &.on {
+      color: var(--text-strong);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    &.barred {
+      color: var(--text-dim);
+    }
+  }
+
+  .picker-sound {
+    border-bottom: 1px solid var(--line);
+
+    button {
+      margin-left: auto;
+    }
+  }
+
+  // Sending a synth of one's own, and why one was refused.
+  .picker-upload {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 2px 0 10px 0;
+    border-bottom: 1px solid var(--line);
+
+    button {
+      flex: none;
+      white-space: nowrap;
+    }
+
+    .dim {
+      padding: 0;
+      font-size: 9pt;
+    }
+  }
+
+  .picker-problem {
+    margin: 8px 0;
+    padding: 8px 10px;
+    color: var(--text-strong);
+    border: 1px solid var(--favourite);
+    border-radius: var(--radius);
+  }
+
+  .picker-sound button + button {
+    margin-left: 0;
+  }
+
+  // How far each dial of an uploaded synth goes.
+  .picker-dials {
+    padding: 8px 8px 10px 8px;
+    border-bottom: 1px solid var(--line);
+
+    label {
+      display: grid;
+      grid-template-columns: 1fr 110px 110px;
+      gap: 8px;
+      align-items: center;
+      padding: 2px 0;
+      font-family: var(--font-mono);
+      font-size: 10pt;
+    }
+
+    input {
+      padding: 4px 6px;
+      color: var(--text);
+      background-color: transparent;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      outline: none;
+
+      &:focus {
+        border-color: var(--accent);
+      }
+    }
+
+    .dim {
+      font-size: 9pt;
+    }
+  }
+
+  .picker-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .picker-by {
+    font-size: 9pt;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+}
+
+// The settings of the delay and the reverb, in a dialog.
+.effects-settings {
+  h3 {
+    margin: 0 0 10px 0;
+    font-family: var(--font-label);
+    font-size: 8pt;
+    font-weight: 400;
+    color: var(--text-strong);
+  }
+
+  .knobs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    margin-bottom: 20px;
+  }
+
+  // The delay's time: a choice of note lengths.
+  .times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+
+    .time {
+      font-family: var(--font-mono);
+      font-size: 10pt;
+      padding: 4px 10px;
+      color: var(--text);
+      background-color: var(--raised);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      cursor: pointer;
+
+      &:hover {
+        color: var(--text-strong);
+        border-color: var(--text-dim);
+      }
+
+      &.on {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+    }
+  }
+}
+
+// The choice of visuals for a section, in a dialog.
+.section-visuals {
+  .dim {
+    color: var(--text-dim);
+    margin: 0 0 10px 0;
+  }
+
+  ol {
+    margin: 0 0 14px 0;
+    padding-left: 24px;
+  }
+
+  li {
+    padding: 2px 0;
+
+    &.showing .name {
+      color: var(--accent);
+    }
+  }
+
+  .name {
+    max-width: calc(100% - 30px);
+    vertical-align: middle;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text-strong);
+    }
+  }
+
+  .remove {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-left: 8px;
+    cursor: pointer;
+    color: var(--icon);
+
+    &:hover {
+      color: var(--text-strong);
+    }
+  }
+
+  .now {
+    margin: 0 0 14px 0;
+    color: var(--text-dim);
+
+    b {
+      color: var(--text);
+      font-weight: 400;
+    }
+  }
+
+  h3 {
+    margin: 0 0 6px 0;
+    font-family: var(--font-label);
+    font-size: 8pt;
+    font-weight: 400;
+    color: var(--text-strong);
+  }
+
+  // The user's favourite visuals, to pick from.
+  .favourites {
+    max-height: 190px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 4px 0;
+
+    div {
+      padding: 3px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+
+      &:hover {
+        color: var(--text-strong);
+        background-color: var(--raised);
+      }
+    }
+  }
+}
+
+// What there is to say about a track, in a dialog.
+.track-info {
+  p {
+    margin: 0 0 10px 0;
+  }
+
+  .facts {
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+  }
+
+  .failed {
+    color: var(--text-strong);
+  }
+
+  // The title of a remix, where it is given or changed.
+  .remix-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 10px 0;
+
+    // One with several lines to write in: its label and its button are level with the first of them.
+    &.tall,
+    &.tall label {
+      align-items: flex-start;
+    }
+
+    &.tall label {
+      line-height: 30px;
+    }
+
+    textarea {
+      flex: 1;
+      min-width: 0;
+      resize: vertical;
+      padding: 6px 8px;
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--text);
+      background-color: var(--panel-solid);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    label {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-label);
+      font-size: 8pt;
+      color: var(--text-strong);
+    }
+
+    input,
+    select {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 11pt;
+      color: var(--text);
+      background-color: var(--panel-solid);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 4px 8px;
+    }
+
+    // A box to tick, with its words after it.
+    label.tick {
+      flex: 0 0 auto;
+      cursor: pointer;
+
+      input {
+        flex: 0 0 auto;
+        margin: 0;
+      }
+    }
+
+    .licence-name {
+      font-family: var(--font-mono);
+      font-size: 11pt;
+      color: var(--text);
+    }
+
+    a {
+      font-size: 9pt;
+      white-space: nowrap;
+    }
+
+    // The part of a remix's address that is its maker's handle, before the box for its own name.
+    .address-start {
+      font-family: var(--font-mono);
+      font-size: 11pt;
+      color: var(--text-dim);
+      margin-right: -6px;
+    }
+  }
+
+  .dim {
+    font-size: 9pt;
+    color: var(--text-dim);
+  }
+}
+
+// The section editor, in a dialog: a grid of sixteenth notes with a row for each sound.
+.section-editor {
+  .about-section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin-bottom: 14px;
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-label);
+      font-size: 8pt;
+      color: var(--text-strong);
+    }
+
+    input,
+    select {
+      font-family: var(--font-mono);
+      font-size: 11pt;
+      color: var(--text);
+      background-color: var(--panel-solid);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 4px 8px;
+    }
+
+    input {
+      width: 220px;
+    }
+
+    input.bars {
+      width: 74px;
+    }
+
+    // Shows more of the section, or the notes larger.
+    .zoom {
+      display: flex;
+      gap: 2px;
+
+      span {
+        display: flex;
+        cursor: pointer;
+        color: var(--icon);
+        padding: 3px 5px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+
+        &:hover {
+          color: var(--text-strong);
+          border-color: var(--text-dim);
+        }
+
+        &.off {
+          opacity: 0.3;
+          pointer-events: none;
+        }
+      }
+    }
+
+    .hear {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--icon);
+      padding: 3px 9px 3px 7px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+
+      &:hover {
+        color: var(--text-strong);
+        border-color: var(--text-dim);
+      }
+
+      // The section is playing: a press stops it.
+      &.on {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+    }
+
+    .dim {
+      color: var(--text-dim);
+    }
+  }
+
+  .grid-scroll {
+    overflow-x: auto;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-panel);
+    background-color: var(--panel-solid);
+  }
+
+  .grid {
+    position: relative;
+  }
+
+  // Where the section is as it plays.
+  .playhead {
+    display: none;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--text-strong);
+    opacity: 0.7;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .row {
+    display: flex;
+    height: 24px;
+    border-bottom: 1px solid var(--line);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  // A sound's name, its switch, and what new notes of it are copies of. It stays put as the grid scrolls.
+  .row-head {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    flex: 0 0 230px;
+    width: 230px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    background-color: var(--raised);
+    border-right: 2px solid var(--line);
+  }
+
+  .switch {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid var(--text-dim);
+    cursor: pointer;
+
+    &.on {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+  }
+
+  .row-name {
+    flex: 0 0 auto;
+    max-width: 96px;
+    font-family: var(--font-mono);
+    font-size: 10pt;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shape {
+    flex: 1;
+    min-width: 0;
+    font-size: 8pt;
+    color: var(--text-dim);
+    background-color: var(--panel-solid);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 1px 2px;
+  }
+
+  // The places for notes: a line at every sixteenth, a heavier one at every beat and at every bar.
+  .row-cells {
+    position: relative;
+    flex: 0 0 auto;
+    cursor: pointer;
+    touch-action: pan-y; // A finger drawn along a row puts notes in; it does not scroll the grid sideways.
+    border-right: 2px solid var(--line-strong); // The end of the last bar.
+    background-image:
+      linear-gradient(to right, var(--line-strong) 0, var(--line-strong) 2px, transparent 2px),
+      linear-gradient(to right, var(--line) 0, var(--line) 1px, transparent 1px),
+      linear-gradient(to right, color-mix(in srgb, var(--line) 45%, transparent) 0, color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px);
+    background-size: calc(var(--cell, 15px) * 16) 100%, calc(var(--cell, 15px) * 4) 100%, var(--cell, 15px) 100%;
+  }
+
+  .note {
+    pointer-events: none;
+    position: absolute;
+    top: 4px;
+    width: ~"max(3px, calc(var(--cell, 15px) - 3px))";
+    height: 15px;
+    margin-left: 2px;
+    border-radius: 3px;
+    background-color: var(--accent);
+
+    // A note the listener has put in.
+    &.added {
+      background-color: var(--text-strong);
+    }
+
+    // A note that is selected: its dials are shown, and it moves and goes with the others that are.
+    &.selected {
+      outline: 2px solid var(--text-strong);
+      outline-offset: 1px;
+      z-index: 1;
+    }
+
+    &.added.selected {
+      outline-color: var(--accent);
+    }
+  }
+
+  // The box drawn round notes to select them.
+  .select-box {
+    position: absolute;
+    border: 1px dashed var(--text-strong);
+    background-color: color-mix(in srgb, var(--text-strong) 12%, transparent);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  // The dials of the notes that are selected.
+  .editor-columns {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+
+    .grid-scroll {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  // A column of its own at the right, of a fixed width, so that the notes do not move when one is selected.
+  .note-dials {
+    flex: 0 0 190px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+
+    // As tall as the notes beside it, and no taller whatever it holds: it scrolls, so that the dialog keeps
+    // its height when notes are selected.
+    min-height: 220px;
+    contain: size;
+    overflow-y: auto;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-panel);
+    background-color: var(--panel-solid);
+
+    .note-dials-title {
+      font-family: var(--font-mono);
+      font-size: 10pt;
+      color: var(--text-strong);
+    }
+
+    .knobs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+    }
+
+    .dim {
+      font-size: 9pt;
+      color: var(--text-dim);
+    }
+
+    .knob-label {
+      font-family: var(--font-label);
+      font-size: 8pt;
+    }
+
+    .knob-text {
+      font-size: 8pt;
+    }
+  }
+
+  // A note with a length: a bar that is dragged to move it, with an end that is dragged to change its length.
+  .note.bar {
+    pointer-events: auto;
+    margin-left: 0;
+    box-sizing: border-box;
+    cursor: grab;
+
+    u {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      width: 8px;
+      border-radius: 0 3px 3px 0;
+      background-color: color-mix(in srgb, var(--panel-solid) 40%, transparent);
+      cursor: ew-resize;
+    }
+  }
+
+  .row-cells.bars {
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  // Opens and closes a sound's piano roll.
+  .roll-button {
+    display: flex;
+    flex-shrink: 0;
+    cursor: pointer;
+    color: var(--text-dim);
+
+    &:hover {
+      color: var(--text-strong);
+    }
+
+    &.on {
+      color: var(--accent);
+    }
+  }
+
+  // A row opened into a piano roll: pitch up and down, a line for each semitone.
+  .row.roll {
+    .row-head {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 4px;
+      padding-top: 4px;
+      overflow: hidden;
+    }
+
+    .roll-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .shape {
+      flex: 0 0 auto;
+      width: 150px;
+    }
+
+    // The names of the Cs, and of the top and bottom of the roll, down its right edge.
+    .key-names {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 4px;
+      width: 30px;
+      pointer-events: none;
+
+      span {
+        position: absolute;
+        right: 0;
+        font-family: var(--font-label);
+        font-size: 7pt;
+        line-height: 12px;
+        color: var(--text-dim);
+      }
+    }
+
+    .roll-cells {
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .key {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 12px;
+      box-sizing: border-box;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+      pointer-events: none;
+
+      &.black {
+        background-color: color-mix(in srgb, var(--raised) 55%, transparent);
+      }
+
+      &.c {
+        border-bottom-color: var(--line-strong);
+      }
+    }
+
+    .note {
+      top: auto;
+      height: 10px;
+      border-radius: 2px;
+
+      u {
+        border-radius: 0 2px 2px 0;
+      }
+    }
+  }
+
+  .row.off {
+    .row-name {
+      color: var(--text-dim);
+    }
+
+    .row-cells {
+      cursor: default;
+    }
+
+    .note {
+      display: none;
+    }
+  }
+
+  // The bar numbers along the top.
+  .ruler {
+    height: 18px;
+
+    .row-cells {
+      cursor: default;
+      background-image: none;
+
+      span {
+        position: absolute;
+        top: 2px;
+        padding-left: 4px;
+        font-family: var(--font-label);
+        font-size: 7pt;
+        color: var(--text-dim);
+      }
+    }
+  }
+}

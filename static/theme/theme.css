@@ -1,0 +1,62 @@
+/* The player's default theme. Every colour and font the player uses is a variable set here.
+   A site changes the look with a theme, made in the site's theme builder: a theme's stylesheet is written
+   from its settings and loaded after this file. What is here is also what a new theme starts from
+   (defaultTheme in server/themes.go says the same, and a test holds the two together).
+   Colours are hex or rgb(), not names: the dialogs read some of them from a script. */
+
+:root {
+    color-scheme: dark;
+
+    /* Text */
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;   /* most text and headings */
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;   /* track names, times, sections */
+    --font-label: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;   /* small headings */
+    --text: #d0d4dc;
+    --text-strong: #ffffff;
+    --text-dim: #8a93a3;
+    --icon: #a3abba;
+    --inactive: rgba(255, 255, 255, 0.3);
+    --link: #f0a840;
+    --link-visited: #d89530;
+    --accent: #f0a840;            /* what is playing, what is switched on */
+    --favourite: #f0c040;
+    --outline: #1c2028;           /* the edge drawn round headings, so that they read over the visuals */
+
+    /* Surfaces */
+    --page: #1c2028;
+    --background: var(--page);    /* the backdrop: the page's colour, or a theme's picture */
+    --panel: rgba(18, 21, 27, 0.88);
+    --panel-clear: rgba(18, 21, 27, 0.55);   /* a panel that lets the visuals show through */
+    --panel-solid: #12151b;
+    --panel-alt: #171b23;         /* every second row of a list */
+    --raised: #232833;            /* buttons and the empty part of a meter */
+    --table-head: #232833;
+    --bar: #12151b;               /* the player along the bottom */
+    --header-top: rgba(18, 21, 27, 0.9);     /* the glass of the header, at its top edge... */
+    --header-bottom: rgba(18, 21, 27, 0.25); /* ...and where it clears, lower down */
+    --scroll-thumb: #4a5262;
+
+    /* Lines */
+    --line: #2c323e;
+    --line-strong: #3a4250;
+    --rule: #3a4250;
+
+    /* Dialogs and their buttons */
+    --dialog: rgba(18, 21, 27, 0.92);
+    --button: #7a5210;
+    --button-hover: #5f400c;
+    --button-text: #ffe2b0;
+
+    /* Corners: of buttons and small things, of panels, and of large panels */
+    --radius: 6px;
+    --radius-panel: 8px;
+    --radius-large: 12px;
+}
+
+.site-logo {
+    font-family: var(--font);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 40px;
+    color: var(--text-strong) !important;
+}

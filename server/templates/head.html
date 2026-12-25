@@ -1,0 +1,35 @@
+{{define "head"}}    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <base href="/">
+    <link rel="stylesheet" href="/static/dist/bundle.css">
+    <link rel="stylesheet" href="/static/theme/theme.css">
+    {{- if .Site.ThemeCSS}}
+    <link rel="stylesheet" href="{{.Site.ThemeCSS}}" data-site-theme>
+    {{- end}}
+    <script>
+    // A logged-in user who chose a theme for themselves wears it from the first paint (see src/siteTheme.js).
+    try {
+        var own = localStorage.getItem("playnode-own-theme");
+        if (own === "default" && localStorage.getItem("auth")) {
+            // The player's default look: no theme's stylesheet at all.
+            var sites = document.querySelector("link[data-site-theme]");
+            if (sites) sites.parentNode.removeChild(sites);
+        }
+        if (own && localStorage.getItem("auth") && /^\/themes\/[a-z0-9]+\/theme\.css(\?v=[0-9a-f]+)?$/.test(own)) {
+            var link = document.querySelector("link[data-site-theme]");
+            if (!link) {
+                link = document.createElement("link");
+                link.rel = "stylesheet";
+                link.setAttribute("data-site-theme", "");
+                document.head.appendChild(link);
+            }
+            link.href = own;
+        }
+    } catch (e) {}
+    </script>
+    {{- if .Site.HeadHTML}}
+    {{.Site.HeadHTML}}
+    {{- else}}
+    <link rel="icon" href="/static/theme/favicon.svg">
+    {{- end}}
+{{end}}

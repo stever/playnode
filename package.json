@@ -1,0 +1,74 @@
+{
+  "name": "playnode",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "version": "0.0.1",
+  "dependencies": {
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@material-ui/core": "^4.12.4",
+    "@material-ui/icons": "^4.11.3",
+    "@material-ui/styles": "^4.11.5",
+    "assert": "^2.0.0",
+    "axios": "^1.2.2",
+    "butterchurn": "^2.6.7",
+    "classnames": "^2.3.2",
+    "codemirror": "^6.0.2",
+    "connected-react-router": "^6.9.3",
+    "history": "^4.10.1",
+    "mdi-material-ui": "^6.28.0",
+    "notistack": "^1.0.10",
+    "process": "^0.11.10",
+    "query-string": "^7.1.3",
+    "react": "^17.0.2",
+    "react-dom": "^17.0.2",
+    "react-redux": "^7.2.9",
+    "react-reveal": "^1.2.2",
+    "react-router-dom": "^5.3.4",
+    "redux": "^4.2.0",
+    "redux-saga": "^1.2.2",
+    "supersonic-scsynth": "0.106.3",
+    "supersonic-scsynth-core": "0.106.3"
+  },
+  "devDependencies": {
+    "@babel/cli": "^7.20.7",
+    "@babel/core": "^7.20.7",
+    "@babel/plugin-transform-runtime": "^7.19.6",
+    "@babel/preset-env": "^7.20.2",
+    "@babel/preset-react": "^7.18.6",
+    "babel-loader": "^8.3.0",
+    "jest": "^27.5.1",
+    "less": "^4.1.3",
+    "less-plugin-clean-css": "^1.5.1",
+    "less-watch-compiler": "^1.16.3",
+    "prop-types": "^15.8.1",
+    "trash-cli": "^4.0.0",
+    "webpack": "^5.75.0",
+    "webpack-cli": "^4.10.0"
+  },
+  "scripts": {
+    "build": "npm run clean && npm run lessc && npm run webpack && npm run engine",
+    "build:min": "npm run clean && npm run lessc:min && babel src --out-dir es5 && npm run webpack:min && trash es5 && npm run engine",
+    "clean": "trash static/dist",
+    "engine": "node copy-engine.js",
+    "lessc": "lessc style/bundle.less static/dist/bundle.css",
+    "lessc:min": "lessc style/bundle.less static/dist/bundle.css --clean-css",
+    "lessc:watch": "less-watch-compiler style static/dist bundle.less",
+    "serve:win": "venv\\Scripts\\uvicorn.exe main:app --reload --port 8080",
+    "serve:nix": "venv/bin/uvicorn main:app --reload --port 8080",
+    "test": "jest",
+    "webpack": "webpack",
+    "webpack:min": "webpack --env production",
+    "webpack:watch": "webpack --watch"
+  },
+  "babel": {
+    "presets": [
+      "@babel/preset-env",
+      "@babel/preset-react"
+    ],
+    "plugins": [
+      "@babel/plugin-transform-runtime"
+    ]
+  }
+}

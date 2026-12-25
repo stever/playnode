@@ -1,0 +1,8 @@
+.git
+.github
+node_modules
+static/dist
+server/playnode-server
+**/.env
+backups
+data

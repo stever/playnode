@@ -1,0 +1,14 @@
+// How wide a scrollbar is. A panel that fades at its edges leaves a strip this wide unfaded (ViewTrack.less).
+@scrollbar-width: 8px;
+
+::-webkit-scrollbar {
+  width: @scrollbar-width;
+}
+ 
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+ 
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb); 
+}

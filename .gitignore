@@ -1,0 +1,10 @@
+/**/*.log
+/**/*.swp
+/**/.idea/
+/**/node_modules/
+/**/static/dist/
+/**/es5/
+/**/.env
+/**/server/playnode-server
+/backups/
+/data/
