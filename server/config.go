@@ -17,6 +17,9 @@ import (
 // The player's own name. A site gives itself a name in its settings.
 const playerName = "Playnode"
 
+// playerSite is the player's own website.
+const playerSite = "https://playnode.net"
+
 // playerSource is where the player's source code is published.
 const playerSource = "https://github.com/stever/playnode"
 
