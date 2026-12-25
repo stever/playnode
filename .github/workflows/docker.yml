@@ -4,7 +4,7 @@ name: Build & publish container image
 # on. Such a build is "latest", and also has a name of its own that stays: the last release, how many changes
 # since, and the change, as "git describe" says it (0.1.0-3-g1a2b3c4). The pages show that as the version.
 #
-# Pushing a tag v1.2.3 is a release: it builds the images "1.2.3" and "1.2" and makes a release on GitHub with
+# Pushing a tag v1.2.3 is a release: it builds the images "1.2.3", "1.2" and "latest" and makes a release on GitHub with
 # notes of what changed since the last. The tag must be the version in package.json. ./release does all of it.
 
 on:
@@ -19,6 +19,9 @@ on:
 
 jobs:
   build-image:
+    # A release pushes its commit to main and its tag together. The tag's build makes "latest" as well, so
+    # the commit's own build is left out: one build for a release, not two.
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release ')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # To make the release.
@@ -48,7 +51,7 @@ jobs:
                 echo "The tag says $version and package.json says $inside: they must be the same." >&2
                 exit 1
               fi
-              echo "tags=$IMAGE:$version,$IMAGE:${version%.*}" >> "$GITHUB_OUTPUT"
+              echo "tags=$IMAGE:$version,$IMAGE:${version%.*},$IMAGE:latest" >> "$GITHUB_OUTPUT"
               echo "release=v$version" >> "$GITHUB_OUTPUT"
               echo "build=$version" >> "$GITHUB_OUTPUT"
               ;;
