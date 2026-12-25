@@ -42,24 +42,30 @@ class App extends React.Component {
         // and how long that fade is: it shortens to nothing as the end of the page is reached, where there is
         // no more to come from under the bar.
         const FADE = 56;
+        this.measure = () => {
+            const root = document.documentElement;
+            const left = root.scrollHeight - window.innerHeight - window.scrollY;
+            root.style.setProperty("--scroll-y", `${Math.round(window.scrollY)}px`);
+            // Where the page's content starts in the document, which is where its mask is measured from.
+            let top = 0;
+            for (let el = document.querySelector(".main-view .page"); el; el = el.offsetParent) top += el.offsetTop;
+            root.style.setProperty("--page-top", `${Math.round(top)}px`);
+            root.style.setProperty("--page-fade", `${Math.round(Math.max(0, Math.min(FADE, left)))}px`);
+        };
         this.scrolled = () => {
             if (this.frame) return;
             this.frame = requestAnimationFrame(() => {
                 this.frame = null;
-                const root = document.documentElement;
-                const left = root.scrollHeight - window.innerHeight - window.scrollY;
-                root.style.setProperty("--scroll-y", `${Math.round(window.scrollY)}px`);
-                // Where the page's content starts in the document, which is where its mask is measured from.
-                let top = 0;
-                for (let el = document.querySelector(".main-view .page"); el; el = el.offsetParent) top += el.offsetTop;
-                root.style.setProperty("--page-top", `${Math.round(top)}px`);
-                root.style.setProperty("--page-fade", `${Math.round(Math.max(0, Math.min(FADE, left)))}px`);
+                this.measure();
             });
         };
         window.addEventListener("scroll", this.scrolled, {passive: true});
         window.addEventListener("resize", this.scrolled);
         // The page grows as its lists arrive, and changes with the address.
-        this.grown = new ResizeObserver(this.scrolled);
+        // Measured at once, before the change is drawn: a frame later, a page that has just arrived would be
+        // drawn once without its top taken off its least height, taller than the window, and the window's
+        // scrollbar would show for that frame.
+        this.grown = new ResizeObserver(this.measure);
         this.grown.observe(document.body);
         this.scrolled();
     }
